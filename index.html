@@ -292,13 +292,21 @@
       document.body.appendChild(script);
     }
 
-    // 5. 로그아웃
+    // 5. 로그아웃 (안드로이드 위젯 연동 정보 동시 초기화)
     function handlePortalLogout() {
-      if (!confirm("로그아웃하시겠습니까? (자동 로그인이 해제됩니다)")) return;
+      if (!confirm("로그아웃하시겠습니까? (자동 로그인 및 위젯 연동이 해제됩니다)")) return;
       try {
         localStorage.removeItem(AUTH_KEY);
         localStorage.removeItem(SAVED_PIN_KEY);
       } catch(e) {}
+
+      // 안드로이드 기기일 경우 위젯 앱에 저장된 팀·이름도 즉시 초기화
+      try {
+        if (/Android/i.test(navigator.userAgent || '')) {
+          window.location.href = 'bglduty://logout';
+        }
+      } catch(e) {}
+
       checkPortalAuth();
     }
 
