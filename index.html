@@ -125,10 +125,11 @@
 
   <script>
     /* =========================================================================
-       구글 서버 직접 검증 + 연속 오류 단계별 잠금(Rate Limit) 기반 포털 제어
+       구글 서버 직접 검증 + 단계별 잠금 + PIN 변경 시 자동 재인증 전환
        ========================================================================= */
     const AUTH_KEY = 'bgl_auth_v2';
     const SAVED_PIN_KEY = 'bgl_verified_pin';
+    const AUTH_VER_KEY = 'bgl_auth_ver';
     const LOCK_UNTIL_KEY = 'bgl_pin_lock_until';
     let currentPortalPin = "";
     let isVerifyingPin = false;
@@ -145,7 +146,6 @@
       box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
     }
 
-    // 키패드 활성화/비활성화 제어
     function setKeypadDisabled(disabled) {
       const btns = document.querySelectorAll('.pin-keypad-btn');
       btns.forEach(function(btn) {
@@ -153,7 +153,6 @@
       });
     }
 
-    // 남은 잠금 시간 실시간 카운트다운
     function startPinLockCountdown(remainSeconds, customHeaderMsg) {
       if (pinLockTimer) clearInterval(pinLockTimer);
 
@@ -201,6 +200,62 @@
       pinLockTimer = setInterval(tick, 1000);
     }
 
+    function forceResetToPinScreen(noticeText) {
+      try {
+        localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(SAVED_PIN_KEY);
+        localStorage.removeItem(AUTH_VER_KEY);
+      } catch(e) {}
+
+      if (appFrame) appFrame.src = "about:blank";
+      if (logoutBtn) logoutBtn.style.display = 'none';
+      if (pinScreen) pinScreen.style.display = 'flex';
+      setKeypadDisabled(false);
+      clearPortalPin();
+
+      if (noticeText) {
+        const msg = document.getElementById('pStatusMsg');
+        if (msg) {
+          msg.innerHTML = "<span style='color:#fbbf24;'>🔑 " + noticeText + "</span><br><span style='font-size: 12px; color: #94a3b8;'>새 보안 PIN 4자리를 입력해 주세요.</span>";
+        }
+      }
+    }
+
+    // 백그라운드에서 저장된 PIN이 서버 최신 버전과 일치하는지 확인
+    function verifySavedPinSession(savedPin) {
+      const script = document.createElement('script');
+      const cbName = 'pin_sess_' + Date.now();
+
+      window[cbName] = function(res) {
+        if (script.parentNode) script.parentNode.removeChild(script);
+        delete window[cbName];
+
+        if (!res || !res.success) {
+          // 관리자가 PIN을 변경해 기존 PIN이 무효화됨 -> 즉시 키패드로 전환
+          forceResetToPinScreen("보안 PIN이 변경되어 재인증이 필요합니다.");
+          return;
+        }
+
+        const localVer = localStorage.getItem(AUTH_VER_KEY) || "";
+        if (localVer && res.authVersion && String(localVer) !== String(res.authVersion)) {
+          forceResetToPinScreen("보안 정책이 갱신되어 재인증이 필요합니다.");
+          return;
+        }
+
+        if (res.authVersion) {
+          try { localStorage.setItem(AUTH_VER_KEY, String(res.authVersion)); } catch(e) {}
+        }
+      };
+
+      script.onerror = function() {
+        if (script.parentNode) script.parentNode.removeChild(script);
+        delete window[cbName];
+      };
+
+      script.src = BASE_APP_URL + "?action=VERIFY_PIN&pin=" + encodeURIComponent(savedPin) + "&callback=" + cbName;
+      document.body.appendChild(script);
+    }
+
     // 1. iframe 로딩 함수
     function loadMainApp() {
       if (appFrame.src && appFrame.src !== "about:blank") return;
@@ -232,6 +287,9 @@
 
       let finalQuery = params.toString() ? ("?" + params.toString()) : "";
       appFrame.src = BASE_APP_URL + finalQuery + currentHash;
+
+      // 백그라운드로 서버 최신 PIN 일치 여부 점검
+      verifySavedPinSession(verifiedPin);
     }
 
     // 2. 인증 상태 확인
@@ -250,7 +308,6 @@
         if (pinScreen) pinScreen.style.display = 'flex';
         if (logoutBtn) logoutBtn.style.display = 'none';
 
-        // 새로고침 후에도 잠금 시간이 남아 있으면 즉시 카운트다운 복원
         if (savedLockUntil > Date.now()) {
           const remainSec = Math.ceil((savedLockUntil - Date.now()) / 1000);
           startPinLockCountdown(remainSec, "보안을 위해 입력이 일시 제한되었습니다.");
@@ -308,7 +365,7 @@
       }
     }
 
-    // 4. 구글 서버 직접 검증 요청 (JSONP + 단계별 잠금 응답 처리)
+    // 4. 구글 서버 직접 검증 요청 (JSONP)
     function verifyPortalPinOnServer() {
       if (isVerifyingPin) return;
       const msg = document.getElementById('pStatusMsg');
@@ -336,6 +393,7 @@
           try {
             localStorage.setItem(SAVED_PIN_KEY, val);
             localStorage.setItem(AUTH_KEY, 'true');
+            if (res.authVersion) localStorage.setItem(AUTH_VER_KEY, String(res.authVersion));
             localStorage.removeItem(LOCK_UNTIL_KEY);
           } catch(e) {}
 
@@ -351,10 +409,8 @@
             loadMainApp();
           }, 300);
         } else if (res && res.locked && res.remainSeconds > 0) {
-          // 서버에서 잠금 상태(3회 5분, 4회 15분 등) 반환 시 카운트다운 시작
           startPinLockCountdown(res.remainSeconds, res.message);
         } else {
-          // 1~2회 일반 오류 시 남은 기회 안내
           setKeypadDisabled(false);
           if (msg) {
             msg.innerText = (res && res.message) ? res.message : "PIN 번호가 일치하지 않습니다.";
@@ -386,6 +442,7 @@
       try {
         localStorage.removeItem(AUTH_KEY);
         localStorage.removeItem(SAVED_PIN_KEY);
+        localStorage.removeItem(AUTH_VER_KEY);
       } catch(e) {}
 
       try {
@@ -394,12 +451,23 @@
         }
       } catch(e) {}
 
+      if (appFrame) appFrame.src = "about:blank";
       checkPortalAuth();
     }
 
     // 6. 부모-자식 프레임 메시지 리스너
     window.addEventListener("message", function(e) {
       if (!e || !e.data) return;
+
+      // ★ 관리자가 웹앱 내부에서 PIN을 변경했을 때 즉시 새 PIN 세션으로 동기화
+      if (e.data.type === "PORTAL_PIN_UPDATED" && e.data.newPin) {
+        try {
+          localStorage.setItem(SAVED_PIN_KEY, String(e.data.newPin));
+          localStorage.setItem(AUTH_KEY, 'true');
+          if (e.data.newVersion) localStorage.setItem(AUTH_VER_KEY, String(e.data.newVersion));
+        } catch(err) {}
+        return;
+      }
 
       if (e.data.type === "PING_PARENT_ENV") {
         const responseData = { type: "PONG_PARENT_ENV" };
