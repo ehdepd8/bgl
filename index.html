@@ -38,6 +38,13 @@
       border-color: #fca5a5;
       background-color: #fff1f2;
     }
+    .pin-keypad-btn {
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .pin-keypad-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed !important;
+    }
   </style>
 </head>
 <body>
@@ -64,41 +71,39 @@
       </div>
 
       <!-- 상태 메시지 -->
-      <div id="pStatusMsg" style="font-size: 14px; color: #94a3b8; line-height: 1.4; margin-bottom: 14px; font-weight: 600; text-align: center; word-break: keep-all;">
+      <div id="pStatusMsg" style="font-size: 14px; color: #94a3b8; line-height: 1.45; margin-bottom: 14px; font-weight: 600; text-align: center; word-break: keep-all; min-height: 42px;">
         4자리 보안 PIN을 입력하세요 (힌트: 대저)<br>
         <span style="font-size: 13px; color: #64748b; font-weight: 500;">(로그아웃 또는 비밀번호 변경 전까진 로그인 유지됨)</span>
       </div>
 
       <!-- 키패드 버튼 -->
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%;">
-        <button type="button" onclick="pressPortalPin('1')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">1</button>
-        <button type="button" onclick="pressPortalPin('2')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">2</button>
-        <button type="button" onclick="pressPortalPin('3')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">3</button>
-        <button type="button" onclick="pressPortalPin('4')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">4</button>
-        <button type="button" onclick="pressPortalPin('5')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">5</button>
-        <button type="button" onclick="pressPortalPin('6')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">6</button>
-        <button type="button" onclick="pressPortalPin('7')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">7</button>
-        <button type="button" onclick="pressPortalPin('8')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">8</button>
-        <button type="button" onclick="pressPortalPin('9')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">9</button>
-        <button type="button" onclick="clearPortalPin()" style="height: 48px; font-size: 13px; font-weight: bold; background: #334155; color: #cbd5e1; border: none; border-radius: 12px; cursor: pointer;">초기화</button>
-        <button type="button" onclick="pressPortalPin('0')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">0</button>
-        <button type="button" onclick="backspacePortalPin()" style="height: 48px; font-size: 16px; font-weight: bold; background: #334155; color: #cbd5e1; border: none; border-radius: 12px; cursor: pointer;">⌫</button>
+      <div id="pinKeypadGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%;">
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('1')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">1</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('2')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">2</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('3')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">3</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('4')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">4</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('5')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">5</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('6')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">6</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('7')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">7</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('8')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">8</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('9')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">9</button>
+        <button type="button" class="pin-keypad-btn" onclick="clearPortalPin()" style="height: 48px; font-size: 13px; font-weight: bold; background: #334155; color: #cbd5e1; border: none; border-radius: 12px; cursor: pointer;">초기화</button>
+        <button type="button" class="pin-keypad-btn" onclick="pressPortalPin('0')" style="height: 48px; font-size: 20px; font-weight: bold; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; cursor: pointer;">0</button>
+        <button type="button" class="pin-keypad-btn" onclick="backspacePortalPin()" style="height: 48px; font-size: 16px; font-weight: bold; background: #334155; color: #cbd5e1; border: none; border-radius: 12px; cursor: pointer;">⌫</button>
       </div>
 
-      <!-- 하단 안내 토글 영역 (홈 화면 등록법 + 3팀 감사 원문) -->
+      <!-- 하단 안내 토글 영역 -->
       <div style="margin-top: 14px; width: 100%; border-top: 1px solid #1e293b; padding-top: 10px; text-align: center;">
         <button type="button" onclick="togglePortalHelpBox()" style="background: none; border: none; color: #38bdf8; font-size: 11.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
           <span>💡</span> 홈 화면 바로가기 등록 안내
         </button>
         
         <div id="portalHelpBox" style="display: none; margin-top: 10px; background: #131d31; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 10px; font-size: 11px; color: #cbd5e1; text-align: left; line-height: 1.5; word-break: keep-all;">
-          <!-- 통합 주의 상자 -->
           <div style="background-color: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; color: #f87171; font-size: 10.5px;">
             <b style="color: #fca5a5;">⚠️ 기존 바로가기는 삭제 후 재등록해 주세요!</b><br>
             카카오톡 링크로 바로 여실 경우 <b>팀, 이름 초기화 등 예기치 않은 오류가 발생</b>할 수 있으니, 주소를 복사하여 아래 전용 브라우저 절차대로 홈 화면에 추가해 주시기 바랍니다.
           </div>
 
-          <!-- 기기별 절차 -->
           <div style="margin-bottom: 8px;">
             <b style="color: #f8fafc;">📱 갤럭시 (네이버 앱)</b><br>
             새 주소로 열기 ➔ 우측 하단 <b>[=]</b> ➔ <b>[홈 화면 추가]</b>
@@ -108,7 +113,6 @@
             새 주소로 열기 ➔ 하단 중앙 <b>[공유]</b> ➔ <b>[홈 화면에 추가]</b>
           </div>
 
-          <!-- 3팀 감사 인사 원문 -->
           <div style="border-top: 1px dashed #334155; padding-top: 8px; font-size: 10px; color: #64748b; line-height: 1.5;">
             아직 완성본이 아니며 지속적으로 보완 중입니다. 오류나 건의사항이 있으시면 편하게 연락 주시면 정말 감사하겠습니다.<br>
             함께 의견 내어 주시고, 자료 만들어 주시고, 테스트하며 고생하고 계신 <b style="color: #94a3b8;">3팀 여러분들께 진심으로 감사드립니다.</b> 😊
@@ -121,25 +125,83 @@
 
   <script>
     /* =========================================================================
-       구글 서버 직접 검증 기반 포털 제어
+       구글 서버 직접 검증 + 연속 오류 단계별 잠금(Rate Limit) 기반 포털 제어
        ========================================================================= */
     const AUTH_KEY = 'bgl_auth_v2';
     const SAVED_PIN_KEY = 'bgl_verified_pin';
+    const LOCK_UNTIL_KEY = 'bgl_pin_lock_until';
     let currentPortalPin = "";
+    let isVerifyingPin = false;
+    let pinLockTimer = null;
 
     const BASE_APP_URL = "https://script.google.com/macros/s/AKfycbx0aNwrGPIT5fb4CJnl2J6I2dZvYHdWVJ7H9NHPX3w15A0fC_h68DcclLMwzYswn2nJ/exec";
     const appFrame = document.getElementById('appFrame');
     const pinScreen = document.getElementById('portalPinScreen');
     const logoutBtn = document.getElementById('portalLogoutBtn');
 
-    // 토글 박스 열고 닫기
     function togglePortalHelpBox() {
       const box = document.getElementById('portalHelpBox');
       if (!box) return;
       box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
     }
 
-    // 1. iframe 로딩 함수 (인증된 PIN을 구글 서버로 직접 전송)
+    // 키패드 활성화/비활성화 제어
+    function setKeypadDisabled(disabled) {
+      const btns = document.querySelectorAll('.pin-keypad-btn');
+      btns.forEach(function(btn) {
+        btn.disabled = disabled;
+      });
+    }
+
+    // 남은 잠금 시간 실시간 카운트다운
+    function startPinLockCountdown(remainSeconds, customHeaderMsg) {
+      if (pinLockTimer) clearInterval(pinLockTimer);
+
+      const lockUntilTimestamp = Date.now() + (remainSeconds * 1000);
+      try {
+        localStorage.setItem(LOCK_UNTIL_KEY, String(lockUntilTimestamp));
+      } catch(e) {}
+
+      currentPortalPin = "";
+      updatePortalPinDots();
+      setKeypadDisabled(true);
+
+      const msg = document.getElementById('pStatusMsg');
+      const headerText = customHeaderMsg || "연속 오류로 보안 잠금이 적용되었습니다.";
+
+      function tick() {
+        const diffSec = Math.ceil((lockUntilTimestamp - Date.now()) / 1000);
+        if (diffSec <= 0) {
+          clearInterval(pinLockTimer);
+          pinLockTimer = null;
+          try { localStorage.removeItem(LOCK_UNTIL_KEY); } catch(e) {}
+          setKeypadDisabled(false);
+          clearPortalPin();
+          if (msg) {
+            msg.innerHTML = "잠금이 해제되었습니다. 보안 PIN을 다시 입력하세요.<br><span style='font-size: 12px; color: #64748b;'>(힌트: 대저)</span>";
+            msg.style.color = "#38bdf8";
+          }
+          return;
+        }
+
+        const hrs = Math.floor(diffSec / 3600);
+        const mins = Math.floor((diffSec % 3600) / 60);
+        const secs = diffSec % 60;
+        const timeStr = hrs > 0
+          ? (String(hrs).padStart(2, '0') + ":" + String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0'))
+          : (String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0'));
+
+        if (msg) {
+          msg.innerHTML = "<span style='color:#f87171;'>⛔ " + headerText + "</span><br>"
+                        + "<span style='font-size:15px; color:#fbbf24; font-weight:800;'>⏳ " + timeStr + " 후 재시도 가능</span>";
+        }
+      }
+
+      tick();
+      pinLockTimer = setInterval(tick, 1000);
+    }
+
+    // 1. iframe 로딩 함수
     function loadMainApp() {
       if (appFrame.src && appFrame.src !== "about:blank") return;
 
@@ -175,18 +237,27 @@
     // 2. 인증 상태 확인
     function checkPortalAuth() {
       let isAuth = false;
+      let savedLockUntil = 0;
       try {
         isAuth = (localStorage.getItem(AUTH_KEY) === 'true' && localStorage.getItem(SAVED_PIN_KEY));
+        savedLockUntil = Number(localStorage.getItem(LOCK_UNTIL_KEY) || 0);
       } catch(e) {}
 
       if (isAuth) {
         if (pinScreen) pinScreen.style.display = 'none';
-        // ★ 기존의 logoutBtn.style.display = 'none'; 삭제
         loadMainApp();
       } else {
         if (pinScreen) pinScreen.style.display = 'flex';
-        if (logoutBtn) logoutBtn.style.display = 'none'; // 미인증 상태일 때만 숨김
-        clearPortalPin();
+        if (logoutBtn) logoutBtn.style.display = 'none';
+
+        // 새로고침 후에도 잠금 시간이 남아 있으면 즉시 카운트다운 복원
+        if (savedLockUntil > Date.now()) {
+          const remainSec = Math.ceil((savedLockUntil - Date.now()) / 1000);
+          startPinLockCountdown(remainSec, "보안을 위해 입력이 일시 제한되었습니다.");
+        } else {
+          setKeypadDisabled(false);
+          clearPortalPin();
+        }
       }
     }
 
@@ -208,6 +279,7 @@
     }
 
     function pressPortalPin(num) {
+      if (isVerifyingPin || pinLockTimer) return;
       if (currentPortalPin.length >= 4) return;
       currentPortalPin += num;
       updatePortalPinDots();
@@ -218,6 +290,7 @@
     }
 
     function backspacePortalPin() {
+      if (isVerifyingPin || pinLockTimer) return;
       if (currentPortalPin.length > 0) {
         currentPortalPin = currentPortalPin.slice(0, -1);
         updatePortalPinDots();
@@ -225,6 +298,7 @@
     }
 
     function clearPortalPin() {
+      if (isVerifyingPin || pinLockTimer) return;
       currentPortalPin = "";
       updatePortalPinDots();
       const msg = document.getElementById('pStatusMsg');
@@ -234,12 +308,16 @@
       }
     }
 
-    // 4. 구글 서버 직접 검증 요청 (JSONP)
+    // 4. 구글 서버 직접 검증 요청 (JSONP + 단계별 잠금 응답 처리)
     function verifyPortalPinOnServer() {
+      if (isVerifyingPin) return;
       const msg = document.getElementById('pStatusMsg');
       const val = currentPortalPin.toString().trim();
 
       if (val.length !== 4) return;
+
+      isVerifyingPin = true;
+      setKeypadDisabled(true);
 
       if (msg) {
         msg.innerText = "서버 보안 인증 확인 중...";
@@ -250,49 +328,59 @@
       const callbackName = 'pin_res_' + Date.now();
 
       window[callbackName] = function(res) {
-  if (script.parentNode) script.parentNode.removeChild(script);
-  delete window[callbackName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        delete window[callbackName];
+        isVerifyingPin = false;
 
-  if (res && res.success) {
-    if (msg) {
-      msg.innerText = "인증 성공! 접속합니다.";
-      msg.style.color = "#22c55e";
-    }
-    try {
-      localStorage.setItem(SAVED_PIN_KEY, val);
-      localStorage.setItem(AUTH_KEY, 'true');
-    } catch(e) {}
+        if (res && res.success) {
+          try {
+            localStorage.setItem(SAVED_PIN_KEY, val);
+            localStorage.setItem(AUTH_KEY, 'true');
+            localStorage.removeItem(LOCK_UNTIL_KEY);
+          } catch(e) {}
 
-    setTimeout(function() {
-      if (pinScreen) pinScreen.style.display = 'none';
-      // Buto yo gusohoka ihita igaragazwa ako kanya:
-      if (logoutBtn) logoutBtn.style.display = 'inline-flex';
-      loadMainApp();
-    }, 300);
-  } else {
-    if (msg) {
-      msg.innerText = "PIN 번호가 일치하지 않습니다.";
-      msg.style.color = "#ef4444";
-    }
-    setTimeout(clearPortalPin, 600);
-  }
-};
+          if (msg) {
+            msg.innerText = "인증 성공! 접속합니다.";
+            msg.style.color = "#22c55e";
+          }
+
+          setTimeout(function() {
+            setKeypadDisabled(false);
+            if (pinScreen) pinScreen.style.display = 'none';
+            if (logoutBtn) logoutBtn.style.display = 'inline-flex';
+            loadMainApp();
+          }, 300);
+        } else if (res && res.locked && res.remainSeconds > 0) {
+          // 서버에서 잠금 상태(3회 5분, 4회 15분 등) 반환 시 카운트다운 시작
+          startPinLockCountdown(res.remainSeconds, res.message);
+        } else {
+          // 1~2회 일반 오류 시 남은 기회 안내
+          setKeypadDisabled(false);
+          if (msg) {
+            msg.innerText = (res && res.message) ? res.message : "PIN 번호가 일치하지 않습니다.";
+            msg.style.color = "#ef4444";
+          }
+          setTimeout(clearPortalPin, 900);
+        }
+      };
 
       script.onerror = function() {
         if (script.parentNode) script.parentNode.removeChild(script);
         delete window[callbackName];
+        isVerifyingPin = false;
+        setKeypadDisabled(false);
         if (msg) {
           msg.innerText = "서버 통신 실패: 다시 시도해 주세요.";
           msg.style.color = "#ef4444";
         }
-        setTimeout(clearPortalPin, 600);
+        setTimeout(clearPortalPin, 900);
       };
 
       script.src = BASE_APP_URL + "?action=VERIFY_PIN&pin=" + encodeURIComponent(val) + "&callback=" + callbackName;
       document.body.appendChild(script);
     }
 
-    // 5. 로그아웃 (안드로이드 위젯 연동 정보 동시 초기화)
+    // 5. 로그아웃
     function handlePortalLogout() {
       if (!confirm("로그아웃하시겠습니까? (자동 로그인 및 위젯 연동이 해제됩니다)")) return;
       try {
@@ -300,7 +388,6 @@
         localStorage.removeItem(SAVED_PIN_KEY);
       } catch(e) {}
 
-      // 안드로이드 기기일 경우 위젯 앱에 저장된 팀·이름도 즉시 초기화
       try {
         if (/Android/i.test(navigator.userAgent || '')) {
           window.location.href = 'bglduty://logout';
@@ -310,7 +397,7 @@
       checkPortalAuth();
     }
 
-    // 6. 부모-자식 프레임 메시지 리스너 (기존 기능 100% 유지)
+    // 6. 부모-자식 프레임 메시지 리스너
     window.addEventListener("message", function(e) {
       if (!e || !e.data) return;
 
