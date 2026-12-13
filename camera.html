@@ -106,7 +106,7 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역 (세로 모드에서 상단 쪽으로 올려 여유 확보) */
+    /* 뷰파인더 영역 */
     .viewfinder {
       position: relative;
       width: 100%;
@@ -147,7 +147,6 @@
     .grid-cell:nth-child(3n) { border-right: 0; }
     .grid-cell:nth-child(n+7) { border-bottom: 0; }
 
-    /* 타이머 카운트다운 표시 */
     .countdown-overlay {
       pointer-events: none;
       position: absolute;
@@ -182,7 +181,6 @@
       opacity: 0.78;
     }
 
-    /* 영상 화면 안쪽 오른쪽 오버레이 컨트롤(가로 모드에서 표시) */
     .vf-right-controls {
       display: none;
       position: absolute;
@@ -217,7 +215,6 @@
       border-radius: 999px;
     }
 
-    /* 세로 모드 하단 영역(최근촬영 크게 + 사진목록 + 셔터바) */
     .side-panel {
       flex: 1;
       min-height: 0;
@@ -302,26 +299,29 @@
     }
     .strip-list {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       overflow-x: auto;
       padding-bottom: 2px;
-      min-height: 60px;
-      align-items: center;
+      min-height: 70px;
+      align-items: flex-start;
     }
+
+    /* 사진 위에 겹치지 않고 사진 아래에 정보를 분리 표시 */
     .thumb-card {
-      position: relative;
-      flex: 0 0 92px;
+      flex: 0 0 96px;
       border-radius: 8px;
       overflow: hidden;
-      background: #1e293b;
+      background: #0f172a;
       border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
     }
     .thumb-card.selected {
       border: 2px solid #38bdf8;
     }
     .thumb-card img {
       width: 100%;
-      height: 48px;
+      height: 50px;
       object-fit: cover;
       display: block;
       cursor: pointer;
@@ -330,9 +330,11 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2px 5px;
+      padding: 4px 6px;
       font-size: 10px;
-      background: rgba(2, 6, 23, 0.88);
+      color: #e2e8f0;
+      background: #1e293b;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
     }
     .thumb-del {
       background: none;
@@ -344,7 +346,6 @@
       cursor: pointer;
     }
 
-    /* 순정 스타일 원형 전/후면 전환 버튼 */
     .cam-switch-circle {
       width: 44px;
       height: 44px;
@@ -365,7 +366,6 @@
       transform: rotate(-35deg);
     }
 
-    /* 세로 모드 하단 셔터 바: 왼쪽 전환버튼 · 가운데 셔터 · 오른쪽 전송 */
     .bottom-deck {
       display: flex;
       align-items: center;
@@ -433,9 +433,6 @@
       padding: 0;
     }
 
-    /* 가로 모드:
-       - 왼쪽: 카메라 영상 영역(안쪽 오른쪽에 전환/셔터 버튼 배치)
-       - 오른쪽 여백/패널: 격자·화질·타이머·가로전환·메일설정·전송 버튼 + 찍힌 사진 목록 */
     @media (orientation: landscape) {
       .app {
         max-width: 100%;
@@ -574,7 +571,6 @@
       </div>
       <div id="shutterFlash" class="shutter-flash"></div>
 
-      <!-- 가로 모드: 영상 화면 안쪽 오른쪽에 전환/셔터 버튼 배치 -->
       <div class="vf-right-controls">
         <button type="button" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
         <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
@@ -587,7 +583,6 @@
     </div>
 
     <div class="side-panel">
-      <!-- 가로 모드: 우측 여백 영역 상단에 격자/화질/타이머/가로전환/메일설정/전송 -->
       <div class="landscape-tools">
         <button type="button" id="gridBtnLand" class="chip-btn active" onclick="toggleGrid()">격자</button>
         <button type="button" id="qualityBtnLand" class="chip-btn" onclick="toggleQuality()">화질:저</button>
@@ -598,7 +593,6 @@
       </div>
 
       <div class="strip-box">
-        <!-- 세로 모드: 사진 선택 영역 상단에 최근 촬영 사진 크게 표시 -->
         <div class="recent-bar">
           <div class="recent-left">
             <img id="lastThumb" class="last-thumb" alt="최근 사진">
@@ -620,7 +614,6 @@
         </div>
       </div>
 
-      <!-- 세로 모드 하단 컨트롤 바: 왼쪽 전환버튼 · 가운데 셔터 · 오른쪽 전송 -->
       <div class="bottom-deck">
         <div class="side-slot">
           <button type="button" id="circleFacingBtn" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
@@ -642,7 +635,6 @@
     const EMAIL_KEY = 'bgl_field_photo_email';
     const TIMER_OPTIONS = [0, 3, 5];
 
-    // 'low': 장당 500KB 이하(최대 1600px) / 'high': 장당 1MB(1024KB) 이하(최대 2048px)
     let qualityMode = 'low';
     let facingMode = 'environment';
     let currentStream = null;
