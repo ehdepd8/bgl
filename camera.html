@@ -43,7 +43,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 42%;
+      max-width: 40%;
     }
     .top-actions {
       display: flex;
@@ -123,7 +123,8 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.2s ease;
+      transform-origin: center center;
+      transition: transform 0.18s ease;
     }
     .grid-overlay {
       pointer-events: none;
@@ -153,6 +154,33 @@
     }
     .shutter-flash.on {
       opacity: 0.78;
+    }
+
+    /* 뷰파인더 위 줌아웃 배율 칩 */
+    .zoom-bar {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .zoom-chip {
+      border: 0;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .zoom-chip.active {
+      background: #ffffff;
+      color: #090d16;
     }
 
     .vf-tag {
@@ -236,6 +264,27 @@
       cursor: pointer;
     }
 
+    /* 순정 스타일 원형 전/후면 전환 버튼 */
+    .cam-switch-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(30, 41, 59, 0.92);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cam-switch-circle:active {
+      background: #334155;
+      transform: rotate(-35deg);
+    }
+
     /* 하단/우측 셔터 컨트롤 바 */
     .bottom-deck {
       display: flex;
@@ -313,14 +362,14 @@
       padding: 0;
     }
 
-    /* 가로 화면: 좌측 뷰파인더 + 우측 컨트롤 컬럼(전·후면, 셔터, 전송) */
+    /* 가로 화면: 좌측 뷰파인더 + 우측 컨트롤 컬럼(전·후면 원형 버튼, 셔터, 전송) */
     @media (orientation: landscape) {
       .app {
         max-width: 100%;
         height: 100dvh;
         min-height: 100dvh;
         display: grid;
-        grid-template-columns: 1fr 132px;
+        grid-template-columns: 1fr 124px;
         grid-template-rows: auto 1fr;
         gap: 6px 8px;
         padding: 6px 8px;
@@ -333,6 +382,9 @@
       .top-bar {
         padding: 4px 8px;
         border-radius: 10px;
+      }
+      #facingBtn {
+        display: none;
       }
       .viewfinder {
         grid-column: 1 / 2;
@@ -356,7 +408,7 @@
         background: rgba(15, 23, 42, 0.92);
         border: 1px solid rgba(148, 163, 184, 0.18);
         border-radius: 16px;
-        padding: 8px 6px;
+        padding: 10px 6px;
         gap: 6px;
       }
       .bottom-deck {
@@ -365,7 +417,7 @@
       .side-slot {
         width: 100%;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
       }
       .shutter-outer {
         width: 58px;
@@ -411,6 +463,14 @@
         <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
       </div>
       <div id="shutterFlash" class="shutter-flash"></div>
+
+      <!-- 후면·전면 공통 줌아웃 배율 선택 -->
+      <div class="zoom-bar" aria-label="줌아웃 배율">
+        <button type="button" class="zoom-chip" data-zoom="0.6" onclick="setZoomLevel(0.6)">0.6x</button>
+        <button type="button" class="zoom-chip" data-zoom="0.8" onclick="setZoomLevel(0.8)">0.8x</button>
+        <button type="button" class="zoom-chip active" data-zoom="1.0" onclick="setZoomLevel(1.0)">1x</button>
+      </div>
+
       <div id="resTag" class="vf-tag">가로모드 · 장당 500KB 이하</div>
       <div class="vf-mode-pill">갤러리 미저장</div>
     </div>
@@ -428,6 +488,7 @@
 
       <div class="bottom-deck">
         <div class="side-slot">
+          <button type="button" id="circleFacingBtn" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
           <img id="lastThumb" class="last-thumb" alt="최근 사진">
           <span id="lastSizeBadge" style="font-size: 11px; color: #94a3b8;">대기 중</span>
         </div>
@@ -449,9 +510,12 @@
 
     let facingMode = 'environment';
     let currentStream = null;
+    let currentTrack = null;
     let items = [];
     let isManualRotated = false;
     let forceLandscapeOutput = true;
+    let zoomLevel = 1.0;
+    let visualZoomScale = 1.0;
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
@@ -492,16 +556,61 @@
       if (btn) btn.classList.toggle('active', !grid.classList.contains('hidden'));
     }
 
+    function applyVideoTransform() {
+      const video = document.getElementById('preview');
+      if (!video) return;
+      const parts = [];
+      if (isManualRotated) parts.push('rotate(90deg)');
+      const totalScale = (isManualRotated ? 1.32 : 1) * visualZoomScale;
+      if (Math.abs(totalScale - 1) > 0.001) {
+        parts.push('scale(' + totalScale.toFixed(3) + ')');
+      }
+      video.style.transform = parts.length ? parts.join(' ') : 'none';
+    }
+
+    async function setZoomLevel(targetZoom) {
+      zoomLevel = Number(targetZoom) || 1.0;
+      document.querySelectorAll('.zoom-chip').forEach(function(chip) {
+        const val = Number(chip.getAttribute('data-zoom'));
+        chip.classList.toggle('active', Math.abs(val - zoomLevel) < 0.01);
+      });
+
+      visualZoomScale = 1.0;
+      let appliedHardware = false;
+
+      if (currentTrack && typeof currentTrack.getCapabilities === 'function' && typeof currentTrack.applyConstraints === 'function') {
+        try {
+          const caps = currentTrack.getCapabilities();
+          if (caps && caps.zoom) {
+            const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, zoomLevel));
+            await currentTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+            if (Math.abs(clamped - zoomLevel) < 0.05) {
+              appliedHardware = true;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 하드웨어 줌 축소(예: 0.6x) 미지원 또는 제한 시 광각 축소 뷰 폴백 적용
+      if (!appliedHardware && zoomLevel < 1.0) {
+        visualZoomScale = zoomLevel;
+      }
+      applyVideoTransform();
+      setStatus((facingMode === 'environment' ? '후면' : '전면') + ' · ' + zoomLevel + 'x 줌아웃');
+    }
+
     async function startCamera() {
       if (currentStream) {
         currentStream.getTracks().forEach(function(t) { t.stop(); });
         currentStream = null;
+        currentTrack = null;
       }
       const video = document.getElementById('preview');
       const facingBtn = document.getElementById('facingBtn');
-      if (facingBtn) {
-        facingBtn.innerText = (facingMode === 'environment') ? '후면' : '전면';
-      }
+      const circleBtn = document.getElementById('circleFacingBtn');
+      const label = (facingMode === 'environment') ? '후면' : '전면';
+      if (facingBtn) facingBtn.innerText = label;
+      if (circleBtn) circleBtn.title = label + ' 카메라 활성 (눌러 전환)';
 
       const candidates = [
         {
@@ -539,8 +648,10 @@
         return;
       }
 
+      currentTrack = currentStream.getVideoTracks()[0] || null;
       video.srcObject = currentStream;
-      setStatus('카메라 연결됨 (갤러리 미저장)');
+      await setZoomLevel(zoomLevel);
+      setStatus(label + ' 카메라 연결됨 (갤러리 미저장)');
     }
 
     function toggleFacing() {
@@ -550,7 +661,6 @@
 
     async function toggleLandscapeMode() {
       const btn = document.getElementById('rotateBtn');
-      const video = document.getElementById('preview');
 
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -579,9 +689,7 @@
       } catch (e) {}
 
       isManualRotated = !isManualRotated;
-      if (video) {
-        video.style.transform = isManualRotated ? 'rotate(90deg) scale(1.32)' : 'none';
-      }
+      applyVideoTransform();
       if (btn) {
         btn.innerText = isManualRotated ? '세로복귀' : '가로전환';
         btn.classList.toggle('active', isManualRotated);
@@ -622,12 +730,27 @@
         canvas.height = outH;
 
         ctx.save();
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, outW, outH);
+
         if (needRotateLandscape) {
           ctx.translate(outW, 0);
           ctx.rotate(Math.PI / 2);
-          ctx.drawImage(videoEl, 0, 0, outH, outW);
+          if (visualZoomScale < 1.0) {
+            const padX = (outH * (1 - visualZoomScale)) / 2;
+            const padY = (outW * (1 - visualZoomScale)) / 2;
+            ctx.drawImage(videoEl, padX, padY, outH * visualZoomScale, outW * visualZoomScale);
+          } else {
+            ctx.drawImage(videoEl, 0, 0, outH, outW);
+          }
         } else {
-          ctx.drawImage(videoEl, 0, 0, outW, outH);
+          if (visualZoomScale < 1.0) {
+            const padX = (outW * (1 - visualZoomScale)) / 2;
+            const padY = (outH * (1 - visualZoomScale)) / 2;
+            ctx.drawImage(videoEl, padX, padY, outW * visualZoomScale, outH * visualZoomScale);
+          } else {
+            ctx.drawImage(videoEl, 0, 0, outW, outH);
+          }
         }
         ctx.restore();
 
@@ -691,10 +814,10 @@
       const badge = document.getElementById('lastSizeBadge');
       if (badge) badge.innerText = shot.sizeKB + 'KB';
       const resTag = document.getElementById('resTag');
-      if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + shot.sizeKB + 'KB';
+      if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + zoomLevel + 'x · ' + shot.sizeKB + 'KB';
 
       renderList();
-      setStatus('촬영됨 (' + shot.sizeKB + 'KB)');
+      setStatus('촬영됨 (' + shot.sizeKB + 'KB, ' + zoomLevel + 'x)');
     }
 
     function toggleSelect(id) {
