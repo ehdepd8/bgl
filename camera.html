@@ -313,57 +313,44 @@
       padding: 0;
     }
 
+    /* 가로 화면에서 썸네일 스트립을 숨기고 뷰파인더·셔터·전송을 한 화면에 배치 */
     @media (orientation: landscape) {
-  .app {
-    gap: 4px;
-    padding: 4px 8px;
-    min-height: 100dvh;
-    justify-content: center;
-  }
-  .top-bar {
-    padding: 4px 8px;
-    border-radius: 10px;
-  }
-  .viewfinder {
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
-    aspect-ratio: 16 / 9;
-    max-height: 58dvh;
-    border-radius: 12px;
-  }
-  .strip-box {
-    padding: 4px 8px;
-    border-radius: 10px;
-  }
-  .strip-header {
-    margin-bottom: 2px;
-    font-size: 10px;
-  }
-  .strip-list {
-    min-height: 36px;
-    gap: 5px;
-  }
-  .thumb-card {
-    flex: 0 0 64px;
-  }
-  .thumb-card img {
-    height: 34px;
-  }
-  .bottom-deck {
-    padding: 3px 10px;
-    border-radius: 12px;
-  }
-  .shutter-outer {
-    width: 46px;
-    height: 46px;
-    border-width: 3px;
-  }
-  .send-pill {
-    padding: 7px 8px;
-    font-size: 11px;
-  }
-}
+      .app {
+        gap: 5px;
+        padding: 5px 8px 6px;
+        justify-content: center;
+      }
+      .top-bar {
+        padding: 5px 8px;
+        border-radius: 12px;
+      }
+      .strip-box {
+        display: none;
+      }
+      .viewfinder {
+        width: 100%;
+        max-width: 780px;
+        margin: 0 auto;
+        max-height: 62dvh;
+        aspect-ratio: 16 / 9;
+        border-radius: 14px;
+      }
+      .bottom-deck {
+        max-width: 780px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 4px 10px;
+        border-radius: 14px;
+      }
+      .shutter-outer {
+        width: 50px;
+        height: 50px;
+        border-width: 3px;
+      }
+      .send-pill {
+        padding: 8px 8px;
+      }
+    }
   </style>
 </head>
 <body>
