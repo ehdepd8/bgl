@@ -106,7 +106,7 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역: 세로 모드에서는 4:3/세로 비율로 자연스럽게 표시, 가로 모드는 전체 채움 */
+    /* 뷰파인더 영역 */
     .viewfinder {
       position: relative;
       width: 100%;
@@ -258,6 +258,7 @@
       background: #090d16;
       display: none;
       flex-shrink: 0;
+      cursor: pointer;
     }
     .recent-placeholder {
       width: 108px;
@@ -434,6 +435,73 @@
       padding: 0;
     }
 
+    /* 사진 크게 보기 모달 */
+    .lightbox-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.94);
+      z-index: 50;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      gap: 10px;
+    }
+    .lightbox-modal.open {
+      display: flex;
+    }
+    .lightbox-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .lightbox-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .lightbox-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .lightbox-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .lb-btn {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lb-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+    .lb-btn.danger {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
     @media (orientation: landscape) {
       .app {
         max-width: 100%;
@@ -608,7 +676,7 @@
       <div class="strip-box">
         <div class="recent-bar">
           <div class="recent-left">
-            <img id="lastThumb" class="last-thumb" alt="최근 사진">
+            <img id="lastThumb" class="last-thumb" alt="최근 사진" title="눌러서 크게 보기" onclick="openLatestLightbox()">
             <div id="recentPlaceholder" class="recent-placeholder">미리보기 없음</div>
             <div class="recent-meta">
               <div id="recentTitle" class="recent-title">최근 촬영</div>
@@ -643,6 +711,22 @@
     </div>
   </div>
 
+  <!-- 사진 크게 보기 모달 -->
+  <div id="lightboxModal" class="lightbox-modal" onclick="handleLightboxBackdrop(event)">
+    <div class="lightbox-top">
+      <span id="lightboxInfo">사진 미리보기</span>
+      <button type="button" class="lb-btn" style="padding: 6px 10px;" onclick="closeLightbox()">닫기</button>
+    </div>
+    <div class="lightbox-stage">
+      <img id="lightboxImg" alt="확대 사진">
+    </div>
+    <div class="lightbox-actions">
+      <button type="button" id="lightboxSelectBtn" class="lb-btn primary" onclick="toggleLightboxSelect()">선택됨</button>
+      <button type="button" class="lb-btn danger" onclick="deleteLightboxItem()">이 사진 삭제</button>
+      <button type="button" class="lb-btn" onclick="closeLightbox()">확인</button>
+    </div>
+  </div>
+
   <script>
     const GAS_POST_URL = '여기에_메일발송_GAS_웹앱_URL_입력';
     const EMAIL_KEY = 'bgl_field_photo_email';
@@ -656,10 +740,61 @@
     let timerSeconds = 0;
     let countdownInterval = null;
     let remainingSec = 0;
+    let activeLightboxId = null;
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
       if (el) el.innerText = msg;
+    }
+
+    function openLightboxById(id) {
+      const target = items.find(function(x) { return x.id === id; });
+      if (!target) return;
+      activeLightboxId = target.id;
+      const modal = document.getElementById('lightboxModal');
+      const img = document.getElementById('lightboxImg');
+      const info = document.getElementById('lightboxInfo');
+      const selBtn = document.getElementById('lightboxSelectBtn');
+      if (img) img.src = target.dataUrl;
+      if (info) {
+        const orient = target.outH > target.outW ? '세로 ' : '가로 ';
+        info.innerText = target.qualityLabel + ' · ' + orient + target.outW + '×' + target.outH + ' · ' + target.sizeKB + 'KB';
+      }
+      if (selBtn) {
+        selBtn.innerText = target.selected ? '☑ 전송 선택됨' : '☐ 선택 안 됨';
+        selBtn.classList.toggle('primary', target.selected);
+      }
+      if (modal) modal.classList.add('open');
+    }
+
+    function openLatestLightbox() {
+      if (!items.length) return;
+      openLightboxById(items[items.length - 1].id);
+    }
+
+    function closeLightbox() {
+      activeLightboxId = null;
+      const modal = document.getElementById('lightboxModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function handleLightboxBackdrop(e) {
+      if (e && e.target && e.target.id === 'lightboxModal') {
+        closeLightbox();
+      }
+    }
+
+    function toggleLightboxSelect() {
+      if (!activeLightboxId) return;
+      toggleSelect(activeLightboxId);
+      openLightboxById(activeLightboxId);
+    }
+
+    function deleteLightboxItem() {
+      if (!activeLightboxId) return;
+      const id = activeLightboxId;
+      closeLightbox();
+      removeItem(id);
     }
 
     function syncQualityUI() {
@@ -920,7 +1055,6 @@
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
-    /* 순정 카메라 논리: 현재 화면 방향(세로 모드면 세로 구도, 가로 모드면 가로 구도)을 기준으로 저장 */
     function compressFrameByQuality(videoEl) {
       const isHigh = qualityMode === 'high';
       const MAX = isHigh ? (1024 * 1024) : (500 * 1024);
@@ -936,12 +1070,10 @@
       let rotateDeg = 0;
 
       if (isLandscapeScreen && rawH > rawW) {
-        // 가로 모드인데 세로 프레임이 들어오면 가로로 맞춤
         baseW = rawH;
         baseH = rawW;
         rotateDeg = 90;
       } else if (!isLandscapeScreen && rawW > rawH) {
-        // 세로 모드인데 가로 프레임이 들어오면 세로로 맞춤
         baseW = rawH;
         baseH = rawW;
         rotateDeg = 90;
@@ -1032,7 +1164,7 @@
       const nowStr = new Date().toTimeString().slice(0, 8);
       const orientText = shot.outH > shot.outW ? '세로 ' : '가로 ';
       if (titleEl) titleEl.innerText = '최근 촬영 · ' + shot.qualityLabel + ' (' + nowStr + ')';
-      if (subEl) subEl.innerText = orientText + shot.outW + '×' + shot.outH + ' · 갤러리 미저장';
+      if (subEl) subEl.innerText = orientText + shot.outW + '×' + shot.outH + ' · 눌러서 크게 보기';
       if (badge) badge.innerText = shot.sizeKB + 'KB';
     }
 
@@ -1103,7 +1235,7 @@
         const qTag = it.qualityLabel === '고화질' ? '고·' : '저·';
         return (
           '<div class="thumb-card ' + (it.selected ? 'selected' : '') + '">' +
-            '<img src="' + it.dataUrl + '" onclick="toggleSelect(\'' + it.id + '\')">' +
+            '<img src="' + it.dataUrl + '" title="눌러서 크게 보기" onclick="openLightboxById(\'' + it.id + '\')">' +
             '<div class="thumb-meta">' +
               '<span onclick="toggleSelect(\'' + it.id + '\')" style="cursor:pointer;">' + (it.selected ? '☑ ' : '☐ ') + qTag + it.sizeKB + 'KB</span>' +
               '<button type="button" class="thumb-del" onclick="removeItem(\'' + it.id + '\')">✕</button>' +
