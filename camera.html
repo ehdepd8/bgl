@@ -21,7 +21,7 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       padding: 8px 10px 10px;
       gap: 8px;
     }
@@ -43,7 +43,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 42%;
+      max-width: 38%;
     }
     .top-actions {
       display: flex;
@@ -104,12 +104,12 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역 */
+    /* 뷰파인더 영역 (세로 모드에서 상단 쪽으로 올려 여유 확보) */
     .viewfinder {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 52dvh;
+      max-height: 45dvh;
       background: #000000;
       border-radius: 16px;
       overflow: hidden;
@@ -117,6 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
     }
     video#preview {
       width: 100%;
@@ -214,41 +215,78 @@
       border-radius: 999px;
     }
 
-    /* 사진 선택 영역(상단에 최근 사진 썸네일 포함) */
+    /* 세로 모드 하단 영역(최근촬영 크게 + 사진목록 + 셔터바) */
+    .side-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .strip-box {
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(148, 163, 184, 0.15);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
       border-radius: 14px;
-      padding: 8px 10px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .recent-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
     .recent-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
     }
     .last-thumb {
-      width: 52px;
-      height: 34px;
-      border-radius: 6px;
+      width: 108px;
+      height: 68px;
+      border-radius: 8px;
       object-fit: cover;
       border: 1px solid #475569;
       background: #1e293b;
       display: none;
       flex-shrink: 0;
     }
-    .recent-label {
+    .recent-placeholder {
+      width: 108px;
+      height: 68px;
+      border-radius: 8px;
+      border: 1px dashed #334155;
+      background: rgba(15, 23, 42, 0.65);
+      color: #64748b;
       font-size: 11px;
-      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .recent-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .recent-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+    }
+    .recent-sub {
+      font-size: 11px;
+      color: #94a3b8;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -259,14 +297,13 @@
       align-items: center;
       font-size: 11px;
       color: #cbd5e1;
-      margin-bottom: 6px;
     }
     .strip-list {
       display: flex;
       gap: 7px;
       overflow-x: auto;
       padding-bottom: 2px;
-      min-height: 62px;
+      min-height: 60px;
       align-items: center;
     }
     .thumb-card {
@@ -336,6 +373,7 @@
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.18);
       border-radius: 16px;
+      margin-top: auto;
     }
     .side-slot {
       width: 92px;
@@ -545,7 +583,7 @@
       <div class="vf-mode-pill">갤러리 미저장</div>
     </div>
 
-    <div class="side-panel" style="display: flex; flex-direction: column; gap: 6px;">
+    <div class="side-panel">
       <!-- 가로 모드: 우측 여백 영역 상단에 격자/타이머/가로전환/메일설정/전송 -->
       <div class="landscape-tools">
         <button type="button" id="gridBtnLand" class="chip-btn active" onclick="toggleGrid()">격자</button>
@@ -556,13 +594,17 @@
       </div>
 
       <div class="strip-box">
-        <!-- 세로 모드: 사진 선택 영역 상단에 최근 촬영 사진 표시 -->
+        <!-- 세로 모드: 사진 선택 영역 상단에 최근 촬영 사진 크게 표시 -->
         <div class="recent-bar">
           <div class="recent-left">
             <img id="lastThumb" class="last-thumb" alt="최근 사진">
-            <span id="recentLabel" class="recent-label">최근 촬영: 없음</span>
+            <div id="recentPlaceholder" class="recent-placeholder">미리보기 없음</div>
+            <div class="recent-meta">
+              <div id="recentTitle" class="recent-title">최근 촬영</div>
+              <div id="recentSub" class="recent-sub">촬영 시 이곳에 크게 표시됩니다.</div>
+            </div>
           </div>
-          <span id="lastSizeBadge" style="font-size: 11px; color: #94a3b8; flex-shrink: 0;">대기 중</span>
+          <span id="lastSizeBadge" style="font-size: 12px; font-weight: 700; color: #38bdf8; flex-shrink: 0;">대기 중</span>
         </div>
 
         <div class="strip-header">
@@ -903,6 +945,36 @@
       };
     }
 
+    function updateRecentPreview(shot) {
+      const lastThumb = document.getElementById('lastThumb');
+      const placeholder = document.getElementById('recentPlaceholder');
+      const titleEl = document.getElementById('recentTitle');
+      const subEl = document.getElementById('recentSub');
+      const badge = document.getElementById('lastSizeBadge');
+
+      if (!shot) {
+        if (lastThumb) {
+          lastThumb.removeAttribute('src');
+          lastThumb.style.display = 'none';
+        }
+        if (placeholder) placeholder.style.display = 'flex';
+        if (titleEl) titleEl.innerText = '최근 촬영';
+        if (subEl) subEl.innerText = '촬영 시 이곳에 크게 표시됩니다.';
+        if (badge) badge.innerText = '대기 중';
+        return;
+      }
+
+      if (lastThumb) {
+        lastThumb.src = shot.dataUrl;
+        lastThumb.style.display = 'block';
+      }
+      if (placeholder) placeholder.style.display = 'none';
+      const nowStr = new Date().toTimeString().slice(0, 8);
+      if (titleEl) titleEl.innerText = '최근 촬영 (' + nowStr + ')';
+      if (subEl) subEl.innerText = '가로 ' + shot.outW + '×' + shot.outH + ' · 갤러리 미저장';
+      if (badge) badge.innerText = shot.sizeKB + 'KB';
+    }
+
     function captureFrame() {
       const video = document.getElementById('preview');
       if (!video || !video.videoWidth) {
@@ -917,18 +989,12 @@
         dataUrl: shot.dataUrl,
         base64: shot.base64,
         sizeKB: shot.sizeKB,
+        outW: shot.outW,
+        outH: shot.outH,
         selected: true
       });
 
-      const lastThumb = document.getElementById('lastThumb');
-      if (lastThumb) {
-        lastThumb.src = shot.dataUrl;
-        lastThumb.style.display = 'block';
-      }
-      const recentLabel = document.getElementById('recentLabel');
-      if (recentLabel) recentLabel.innerText = '최근 촬영 (' + shot.outW + '×' + shot.outH + ')';
-      const badge = document.getElementById('lastSizeBadge');
-      if (badge) badge.innerText = shot.sizeKB + 'KB';
+      updateRecentPreview(shot);
       const resTag = document.getElementById('resTag');
       if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + shot.sizeKB + 'KB';
 
@@ -946,20 +1012,13 @@
 
     function removeItem(id) {
       items = items.filter(function(x) { return x.id !== id; });
+      updateRecentPreview(items.length ? items[items.length - 1] : null);
       renderList();
     }
 
     function clearAllPhotos() {
       items = [];
-      const lastThumb = document.getElementById('lastThumb');
-      if (lastThumb) {
-        lastThumb.removeAttribute('src');
-        lastThumb.style.display = 'none';
-      }
-      const recentLabel = document.getElementById('recentLabel');
-      if (recentLabel) recentLabel.innerText = '최근 촬영: 없음';
-      const badge = document.getElementById('lastSizeBadge');
-      if (badge) badge.innerText = '대기 중';
+      updateRecentPreview(null);
       renderList();
       setStatus('촬영 목록을 비웠습니다.');
     }
@@ -1048,6 +1107,7 @@
         const data = await res.json();
         if (data && data.success) {
           items = items.filter(function(x) { return !x.selected; });
+          updateRecentPreview(items.length ? items[items.length - 1] : null);
           renderList();
           setStatus('메일 전송 완료!');
         } else {
