@@ -953,6 +953,14 @@
         {
           video: {
             facingMode: { ideal: facingMode },
+            width: { ideal: 2560 },
+            height: { ideal: 1440 }
+          },
+          audio: false
+        },
+        {
+          video: {
+            facingMode: { ideal: facingMode },
             width: { ideal: 1920 },
             height: { ideal: 1080 }
           },
@@ -1054,12 +1062,12 @@
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
-    /* 미리보기 화면(#preview)이 실제로 보여주는 비율 그대로 크롭하여 위·아래/좌·우 범위를 일치시킴 */
+    /* 고화질: 1MB(1024KB) 이하 한도 내에서 고해상도(최대 2560px)와 높은 JPEG 품질(0.95)을 우선 적용 */
     function compressFrameByQuality(videoEl) {
       const isHigh = qualityMode === 'high';
       const MAX = isHigh ? (1024 * 1024) : (500 * 1024);
-      const maxDim = isHigh ? 2048 : 1600;
-      const minQuality = isHigh ? 0.58 : 0.45;
+      const maxDim = isHigh ? 2560 : 1600;
+      const minQuality = isHigh ? 0.72 : 0.45;
 
       const rawW = videoEl.videoWidth || 1280;
       const rawH = videoEl.videoHeight || 720;
@@ -1091,9 +1099,11 @@
       }
 
       let scale = Math.min(1, maxDim / Math.max(cropW, cropH));
-      let quality = isHigh ? 0.90 : 0.85;
+      let quality = isHigh ? 0.95 : 0.85;
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       function drawToCanvas(outW, outH) {
         canvas.width = outW;
@@ -1103,6 +1113,8 @@
         tempCanvas.width = srcW;
         tempCanvas.height = srcH;
         const tctx = tempCanvas.getContext('2d');
+        tctx.imageSmoothingEnabled = true;
+        tctx.imageSmoothingQuality = 'high';
         tctx.save();
         if (rotateDeg === 90) {
           tctx.translate(srcW, 0);
@@ -1118,7 +1130,7 @@
         ctx.drawImage(tempCanvas, sx, sy, cropW, cropH, 0, 0, outW, outH);
       }
 
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 18; i++) {
         const outW = Math.max(180, Math.round(cropW * scale));
         const outH = Math.max(180, Math.round(cropH * scale));
         drawToCanvas(outW, outH);
@@ -1137,9 +1149,9 @@
           };
         }
         if (quality > minQuality) {
-          quality = Math.max(minQuality, Number((quality - 0.08).toFixed(2)));
+          quality = Math.max(minQuality, Number((quality - 0.05).toFixed(2)));
         } else {
-          scale *= 0.82;
+          scale *= 0.85;
         }
       }
 
