@@ -106,12 +106,14 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역 */
+    /* 뷰파인더 영역: 세로 모드에서는 세로 구도(3:4)로 길이를 맞춰 표시 */
     .viewfinder {
       position: relative;
-      width: 100%;
-      max-height: 44dvh;
-      aspect-ratio: 4 / 3;
+      width: auto;
+      max-width: 100%;
+      height: 46dvh;
+      aspect-ratio: 3 / 4;
+      margin: 0 auto;
       background: #000000;
       border-radius: 16px;
       overflow: hidden;
@@ -195,23 +197,23 @@
 
     .vf-tag {
       position: absolute;
-      left: 10px;
-      bottom: 10px;
+      left: 8px;
+      bottom: 8px;
       background: rgba(2, 6, 23, 0.74);
       color: #e2e8f0;
-      font-size: 11px;
-      padding: 4px 8px;
+      font-size: 10px;
+      padding: 4px 7px;
       border-radius: 8px;
     }
     .vf-mode-pill {
       position: absolute;
-      right: 10px;
-      bottom: 10px;
+      right: 8px;
+      bottom: 8px;
       background: rgba(37, 99, 235, 0.85);
       color: #ffffff;
       font-size: 10px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 4px 7px;
       border-radius: 999px;
     }
 
@@ -250,8 +252,8 @@
       min-width: 0;
     }
     .last-thumb {
-      width: 108px;
-      height: 68px;
+      width: 78px;
+      height: 84px;
       border-radius: 8px;
       object-fit: contain;
       border: 1px solid #475569;
@@ -261,13 +263,14 @@
       cursor: pointer;
     }
     .recent-placeholder {
-      width: 108px;
-      height: 68px;
+      width: 78px;
+      height: 84px;
       border-radius: 8px;
       border: 1px dashed #334155;
       background: rgba(15, 23, 42, 0.65);
       color: #64748b;
-      font-size: 11px;
+      font-size: 10px;
+      text-align: center;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -557,8 +560,10 @@
         grid-column: 1 / 2;
         grid-row: 1 / 2;
         width: 100%;
+        max-width: none;
         height: 100%;
         max-height: none;
+        margin: 0;
         aspect-ratio: auto;
         border-radius: 14px;
       }
@@ -706,7 +711,7 @@
         <div class="recent-bar">
           <div class="recent-left">
             <img id="lastThumb" class="last-thumb" alt="최근 사진" title="눌러서 크게 보기" onclick="openLatestLightbox()">
-            <div id="recentPlaceholder" class="recent-placeholder">미리보기 없음</div>
+            <div id="recentPlaceholder" class="recent-placeholder">미리보기<br>없음</div>
             <div class="recent-meta">
               <div id="recentTitle" class="recent-title">최근 촬영</div>
               <div id="recentSub" class="recent-sub">촬영 시 이곳에 크게 표시됩니다.</div>
