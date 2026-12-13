@@ -1054,6 +1054,7 @@
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
+    /* 미리보기 화면(#preview)이 실제로 보여주는 비율 그대로 크롭하여 위·아래/좌·우 범위를 일치시킴 */
     function compressFrameByQuality(videoEl) {
       const isHigh = qualityMode === 'high';
       const MAX = isHigh ? (1024 * 1024) : (500 * 1024);
@@ -1062,17 +1063,20 @@
 
       const rawW = videoEl.videoWidth || 1280;
       const rawH = videoEl.videoHeight || 720;
-      const isLandscapeScreen = isLandscapeNow();
+      const rect = videoEl.getBoundingClientRect();
+      const viewW = Math.max(1, rect.width || (isLandscapeNow() ? 16 : 9));
+      const viewH = Math.max(1, rect.height || (isLandscapeNow() ? 9 : 16));
+      const targetRatio = viewW / viewH;
 
       let srcW = rawW;
       let srcH = rawH;
       let rotateDeg = 0;
 
-      if (isLandscapeScreen && rawH > rawW) {
+      if ((rawW / rawH > 1) && (targetRatio < 1)) {
         srcW = rawH;
         srcH = rawW;
         rotateDeg = 90;
-      } else if (!isLandscapeScreen && rawW > rawH) {
+      } else if ((rawH / rawW > 1) && (targetRatio > 1)) {
         srcW = rawH;
         srcH = rawW;
         rotateDeg = 90;
@@ -1080,13 +1084,10 @@
 
       let cropW = srcW;
       let cropH = srcH;
-      if (!isLandscapeScreen) {
-        const targetRatio = 2 / 3;
-        if (srcW / srcH > targetRatio) {
-          cropW = Math.round(srcH * targetRatio);
-        } else {
-          cropH = Math.round(srcW / targetRatio);
-        }
+      if (srcW / srcH > targetRatio) {
+        cropW = Math.round(srcH * targetRatio);
+      } else if (srcW / srcH < targetRatio) {
+        cropH = Math.round(srcW / targetRatio);
       }
 
       let scale = Math.min(1, maxDim / Math.max(cropW, cropH));
@@ -1217,7 +1218,6 @@
         return;
       }
 
-      // 세로 모드(왼쪽 최신) 및 가로 모드(위쪽 최신) 모두 최신순 배치
       const displayList = items.slice().reverse();
 
       grid.innerHTML = displayList.map(function(it) {
