@@ -144,6 +144,28 @@
     .grid-cell:nth-child(3n) { border-right: 0; }
     .grid-cell:nth-child(n+7) { border-bottom: 0; }
 
+    /* 타이머 카운트다운 표시 */
+    .countdown-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.28);
+      z-index: 5;
+    }
+    .countdown-overlay.active {
+      display: flex;
+    }
+    .countdown-num {
+      font-size: 64px;
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+      line-height: 1;
+    }
+
     .shutter-flash {
       pointer-events: none;
       position: absolute;
@@ -151,6 +173,7 @@
       background: #ffffff;
       opacity: 0;
       transition: opacity 0.14s ease-out;
+      z-index: 6;
     }
     .shutter-flash.on {
       opacity: 0.78;
@@ -350,7 +373,7 @@
 
     /* 가로 모드:
        - 왼쪽: 카메라 영상 영역(안쪽 오른쪽에 전환/셔터 버튼 배치)
-       - 오른쪽 여백/패널: 격자·가로전환·메일설정·전송 버튼 + 찍힌 사진 목록 */
+       - 오른쪽 여백/패널: 격자·타이머·가로전환·메일설정·전송 버튼 + 찍힌 사진 목록 */
     @media (orientation: landscape) {
       .app {
         max-width: 100%;
@@ -458,9 +481,10 @@
         <div id="statusText" class="badge-status">카메라 준비 중...</div>
         <div class="top-actions">
           <button type="button" id="gridBtnPortrait" class="chip-btn active" onclick="toggleGrid()">격자</button>
+          <button type="button" id="timerBtnPortrait" class="chip-btn" onclick="cycleTimer()">타이머:끔</button>
           <button type="button" id="facingBtn" class="chip-btn" onclick="toggleFacing()">후면</button>
           <button type="button" id="rotateBtnPortrait" class="chip-btn" onclick="toggleLandscapeMode()">가로전환</button>
-          <button type="button" class="chip-btn" onclick="toggleMailPanel()">메일설정</button>
+          <button type="button" class="chip-btn" onclick="toggleMailPanel()">메일</button>
         </div>
       </div>
 
@@ -481,12 +505,15 @@
         <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
         <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
       </div>
+      <div id="countdownOverlay" class="countdown-overlay">
+        <div id="countdownNum" class="countdown-num">3</div>
+      </div>
       <div id="shutterFlash" class="shutter-flash"></div>
 
       <!-- 가로 모드: 영상 화면 안쪽 오른쪽에 전환/셔터 버튼 배치 -->
       <div class="vf-right-controls">
         <button type="button" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
-        <button type="button" class="shutter-outer" aria-label="촬영" onclick="captureFrame()">
+        <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
           <span class="shutter-inner"></span>
         </button>
       </div>
@@ -496,11 +523,12 @@
     </div>
 
     <div class="side-panel" style="display: flex; flex-direction: column; gap: 6px;">
-      <!-- 가로 모드: 우측 여백 영역 상단에 격자/가로전환/메일설정/전송 -->
+      <!-- 가로 모드: 우측 여백 영역 상단에 격자/타이머/가로전환/메일설정/전송 -->
       <div class="landscape-tools">
         <button type="button" id="gridBtnLand" class="chip-btn active" onclick="toggleGrid()">격자</button>
+        <button type="button" id="timerBtnLand" class="chip-btn" onclick="cycleTimer()">타이머:끔</button>
         <button type="button" id="rotateBtnLand" class="chip-btn" onclick="toggleLandscapeMode()">세로복귀</button>
-        <button type="button" class="chip-btn" style="grid-column: 1 / 3;" onclick="toggleMailPanel()">메일설정</button>
+        <button type="button" class="chip-btn" onclick="toggleMailPanel()">메일설정</button>
         <button type="button" id="sendBtnLand" class="send-pill" onclick="sendPhotos()">전송</button>
       </div>
 
@@ -522,7 +550,7 @@
           <span id="lastSizeBadge" style="font-size: 11px; color: #94a3b8;">대기 중</span>
         </div>
 
-        <button type="button" class="shutter-outer" aria-label="촬영" onclick="captureFrame()">
+        <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
           <span class="shutter-inner"></span>
         </button>
 
@@ -536,16 +564,84 @@
   <script>
     const GAS_POST_URL = '여기에_메일발송_GAS_웹앱_URL_입력';
     const EMAIL_KEY = 'bgl_field_photo_email';
+    const TIMER_OPTIONS = [0, 3, 5];
 
     let facingMode = 'environment';
     let currentStream = null;
     let items = [];
     let isManualRotated = false;
     let forceLandscapeOutput = true;
+    let timerSeconds = 0;
+    let countdownInterval = null;
+    let remainingSec = 0;
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
       if (el) el.innerText = msg;
+    }
+
+    function syncTimerButtons() {
+      const label = timerSeconds === 0 ? '타이머:끔' : ('타이머:' + timerSeconds + '초');
+      ['timerBtnPortrait', 'timerBtnLand'].forEach(function(id) {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.innerText = label;
+          btn.classList.toggle('active', timerSeconds > 0);
+        }
+      });
+    }
+
+    function cancelCountdown(showMsg) {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      remainingSec = 0;
+      const overlay = document.getElementById('countdownOverlay');
+      if (overlay) overlay.classList.remove('active');
+      if (showMsg) setStatus('타이머 촬영이 취소되었습니다.');
+    }
+
+    function cycleTimer() {
+      cancelCountdown(false);
+      const idx = TIMER_OPTIONS.indexOf(timerSeconds);
+      timerSeconds = TIMER_OPTIONS[(idx + 1) % TIMER_OPTIONS.length];
+      syncTimerButtons();
+      setStatus(timerSeconds === 0 ? '타이머 끔' : (timerSeconds + '초 타이머 설정됨'));
+    }
+
+    function handleShutterClick() {
+      if (countdownInterval) {
+        cancelCountdown(true);
+        return;
+      }
+      const video = document.getElementById('preview');
+      if (!video || !video.videoWidth) {
+        setStatus('카메라 영상 준비 중입니다.');
+        return;
+      }
+      if (timerSeconds <= 0) {
+        captureFrame();
+        return;
+      }
+
+      remainingSec = timerSeconds;
+      const overlay = document.getElementById('countdownOverlay');
+      const numEl = document.getElementById('countdownNum');
+      if (numEl) numEl.innerText = String(remainingSec);
+      if (overlay) overlay.classList.add('active');
+      setStatus(remainingSec + '초 뒤 촬영됩니다 (취소하려면 셔터 터치)');
+
+      countdownInterval = setInterval(function() {
+        remainingSec -= 1;
+        if (remainingSec > 0) {
+          if (numEl) numEl.innerText = String(remainingSec);
+          setStatus(remainingSec + '초 뒤 촬영됩니다...');
+        } else {
+          cancelCountdown(false);
+          captureFrame();
+        }
+      }, 1000);
     }
 
     function toggleMailPanel() {
@@ -608,6 +704,7 @@
     }
 
     async function startCamera() {
+      cancelCountdown(false);
       if (currentStream) {
         currentStream.getTracks().forEach(function(t) { t.stop(); });
         currentStream = null;
@@ -935,10 +1032,12 @@
         if (saved) document.getElementById('targetEmail').value = saved;
       } catch (e) {}
       refreshSavedEmailLabel();
+      syncTimerButtons();
       startCamera();
     });
 
     window.addEventListener('pagehide', function() {
+      cancelCountdown(false);
       if (currentStream) {
         currentStream.getTracks().forEach(function(t) { t.stop(); });
       }
