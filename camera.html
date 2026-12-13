@@ -714,6 +714,38 @@
     function setStatus(msg) {
       const el = document.getElementById('statusText');
       if (el) el.innerText = msg;
+
+      let toast = document.getElementById('camToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'camToast';
+        toast.style.cssText = [
+          'position:fixed',
+          'left:50%',
+          'bottom:18px',
+          'transform:translateX(-50%)',
+          'background:rgba(15,23,42,0.95)',
+          'color:#f8fafc',
+          'border:1px solid rgba(148,163,184,0.35)',
+          'padding:8px 14px',
+          'border-radius:999px',
+          'font-size:12px',
+          'font-weight:700',
+          'z-index:99',
+          'max-width:90vw',
+          'white-space:nowrap',
+          'overflow:hidden',
+          'text-overflow:ellipsis',
+          'box-shadow:0 8px 24px rgba(0,0,0,0.45)'
+        ].join(';');
+        document.body.appendChild(toast);
+      }
+      toast.innerText = msg;
+      toast.style.display = 'block';
+      clearTimeout(window.__camToastTimer);
+      window.__camToastTimer = setTimeout(function() {
+        toast.style.display = 'none';
+      }, 2800);
     }
 
     function isLandscapeNow() {
@@ -1062,7 +1094,6 @@
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
-    /* 고화질: 1MB(1024KB) 이하 한도 내에서 고해상도(최대 2560px)와 높은 JPEG 품질(0.95)을 우선 적용 */
     function compressFrameByQuality(videoEl) {
       const isHigh = qualityMode === 'high';
       const MAX = isHigh ? (1024 * 1024) : (500 * 1024);
@@ -1280,9 +1311,9 @@
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
         const panel = document.getElementById('mailPanel');
-        panel.classList.add('open');
-        toggleMailPanel();
-        panel.classList.add('open');
+        if (panel && !panel.classList.contains('open')) {
+          toggleMailPanel();
+        }
         setStatus('먼저 받을 내 메일 주소를 입력하고 저장하세요.');
         return;
       }
