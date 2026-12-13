@@ -307,7 +307,6 @@
       align-items: flex-start;
     }
 
-    /* 사진 선택 카드: 사진 위에는 우측 상단 대각선 양쪽끝 화살표(⤢) 버튼만 배치하고 정보는 아래 분리 */
     .thumb-card {
       flex: 0 0 98px;
       border-radius: 8px;
@@ -335,16 +334,14 @@
     }
     .thumb-expand-btn {
       position: absolute;
-      right: 4px;
-      top: 4px;
+      right: 3px;
+      top: 3px;
       width: 22px;
       height: 22px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(2, 6, 23, 0.78);
+      border: 0;
+      background: rgba(2, 6, 23, 0.45);
       color: #ffffff;
-      font-size: 12px;
-      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -352,7 +349,17 @@
       padding: 0;
     }
     .thumb-expand-btn:active {
-      background: #2563eb;
+      background: rgba(37, 99, 235, 0.85);
+    }
+    .thumb-expand-btn svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
     }
     .thumb-meta {
       display: flex;
@@ -737,7 +744,7 @@
   <div id="lightboxModal" class="lightbox-modal" onclick="handleLightboxBackdrop(event)">
     <div class="lightbox-top">
       <span id="lightboxInfo">사진 미리보기</span>
-      <button type="button" class="lb-btn" style="padding: 6px 10px;" onclick="closeLightbox()">닫기</button>
+      <button type="button" class="lb-btn" style="padding: 6px 10px;" onclick="closeLightbox(true)">닫기</button>
     </div>
     <div class="lightbox-stage">
       <img id="lightboxImg" alt="확대 사진">
@@ -745,7 +752,7 @@
     <div class="lightbox-actions">
       <button type="button" id="lightboxSelectBtn" class="lb-btn primary" onclick="toggleLightboxSelect()">선택됨</button>
       <button type="button" class="lb-btn danger" onclick="deleteLightboxItem()">이 사진 삭제</button>
-      <button type="button" class="lb-btn" onclick="closeLightbox()">확인</button>
+      <button type="button" class="lb-btn" onclick="closeLightbox(true)">확인</button>
     </div>
   </div>
 
@@ -763,15 +770,22 @@
     let countdownInterval = null;
     let remainingSec = 0;
     let activeLightboxId = null;
+    let pushedLightboxState = false;
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
       if (el) el.innerText = msg;
     }
 
+    function isLightboxOpen() {
+      const modal = document.getElementById('lightboxModal');
+      return Boolean(modal && modal.classList.contains('open'));
+    }
+
     function openLightboxById(id) {
       const target = items.find(function(x) { return x.id === id; });
       if (!target) return;
+      const alreadyOpen = isLightboxOpen();
       activeLightboxId = target.id;
       const modal = document.getElementById('lightboxModal');
       const img = document.getElementById('lightboxImg');
@@ -787,6 +801,13 @@
         selBtn.classList.toggle('primary', target.selected);
       }
       if (modal) modal.classList.add('open');
+
+      if (!alreadyOpen && window.history && typeof window.history.pushState === 'function') {
+        try {
+          window.history.pushState({ bglLightbox: true }, '', window.location.href);
+          pushedLightboxState = true;
+        } catch (e) {}
+      }
     }
 
     function openLatestLightbox() {
@@ -794,15 +815,30 @@
       openLightboxById(items[items.length - 1].id);
     }
 
-    function closeLightbox() {
+    function closeLightbox(syncHistory) {
+      const wasOpen = isLightboxOpen();
       activeLightboxId = null;
       const modal = document.getElementById('lightboxModal');
       if (modal) modal.classList.remove('open');
+
+      if (syncHistory && wasOpen && pushedLightboxState && window.history && typeof window.history.back === 'function') {
+        pushedLightboxState = false;
+        window.history.back();
+      } else {
+        pushedLightboxState = false;
+      }
     }
+
+    window.addEventListener('popstate', function() {
+      if (isLightboxOpen()) {
+        pushedLightboxState = false;
+        closeLightbox(false);
+      }
+    });
 
     function handleLightboxBackdrop(e) {
       if (e && e.target && e.target.id === 'lightboxModal') {
-        closeLightbox();
+        closeLightbox(true);
       }
     }
 
@@ -815,7 +851,7 @@
     function deleteLightboxItem() {
       if (!activeLightboxId) return;
       const id = activeLightboxId;
-      closeLightbox();
+      closeLightbox(true);
       removeItem(id);
     }
 
@@ -1259,7 +1295,14 @@
           '<div class="thumb-card ' + (it.selected ? 'selected' : '') + '">' +
             '<div class="thumb-photo-wrap">' +
               '<img src="' + it.dataUrl + '" onclick="toggleSelect(\'' + it.id + '\')">' +
-              '<button type="button" class="thumb-expand-btn" title="크게 보기" aria-label="크게 보기" onclick="event.stopPropagation(); openLightboxById(\'' + it.id + '\')">⤢</button>' +
+              '<button type="button" class="thumb-expand-btn" title="크게 보기" aria-label="크게 보기" onclick="event.stopPropagation(); openLightboxById(\'' + it.id + '\')">' +
+                '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+                  '<polyline points="15 3 21 3 21 9"></polyline>' +
+                  '<polyline points="9 21 3 21 3 15"></polyline>' +
+                  '<line x1="21" y1="3" x2="14" y2="10"></line>' +
+                  '<line x1="3" y1="21" x2="10" y2="14"></line>' +
+                '</svg>' +
+              '</button>' +
             '</div>' +
             '<div class="thumb-meta">' +
               '<span onclick="toggleSelect(\'' + it.id + '\')" style="cursor:pointer;">' + (it.selected ? '☑ ' : '☐ ') + qTag + it.sizeKB + 'KB</span>' +
