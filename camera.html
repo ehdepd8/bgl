@@ -43,7 +43,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 30%;
+      max-width: 28%;
     }
     .top-actions {
       display: flex;
@@ -106,12 +106,12 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역 */
+    /* 뷰파인더 영역: 세로 모드에서는 4:3/세로 비율로 자연스럽게 표시, 가로 모드는 전체 채움 */
     .viewfinder {
       position: relative;
       width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: 45dvh;
+      max-height: 44dvh;
+      aspect-ratio: 4 / 3;
       background: #000000;
       border-radius: 16px;
       overflow: hidden;
@@ -253,9 +253,9 @@
       width: 108px;
       height: 68px;
       border-radius: 8px;
-      object-fit: cover;
+      object-fit: contain;
       border: 1px solid #475569;
-      background: #1e293b;
+      background: #090d16;
       display: none;
       flex-shrink: 0;
     }
@@ -321,8 +321,9 @@
     }
     .thumb-card img {
       width: 100%;
-      height: 52px;
-      object-fit: cover;
+      height: 54px;
+      object-fit: contain;
+      background: #090d16;
       display: block;
       cursor: pointer;
     }
@@ -527,7 +528,8 @@
       .thumb-card img {
         width: 100%;
         height: 68px;
-        object-fit: cover;
+        object-fit: contain;
+        background: #090d16;
         display: block;
       }
       .thumb-meta {
@@ -651,7 +653,6 @@
     let currentStream = null;
     let items = [];
     let isManualRotated = false;
-    let forceLandscapeOutput = true;
     let timerSeconds = 0;
     let countdownInterval = null;
     let remainingSec = 0;
@@ -919,6 +920,7 @@
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
+    /* 순정 카메라 논리: 현재 화면 방향(세로 모드면 세로 구도, 가로 모드면 가로 구도)을 기준으로 저장 */
     function compressFrameByQuality(videoEl) {
       const isHigh = qualityMode === 'high';
       const MAX = isHigh ? (1024 * 1024) : (500 * 1024);
@@ -927,10 +929,23 @@
 
       const rawW = videoEl.videoWidth || 1280;
       const rawH = videoEl.videoHeight || 720;
+      const isLandscapeScreen = window.matchMedia('(orientation: landscape)').matches || isManualRotated;
 
-      const needRotateLandscape = forceLandscapeOutput && (rawH > rawW);
-      const baseW = needRotateLandscape ? rawH : rawW;
-      const baseH = needRotateLandscape ? rawW : rawH;
+      let baseW = rawW;
+      let baseH = rawH;
+      let rotateDeg = 0;
+
+      if (isLandscapeScreen && rawH > rawW) {
+        // 가로 모드인데 세로 프레임이 들어오면 가로로 맞춤
+        baseW = rawH;
+        baseH = rawW;
+        rotateDeg = 90;
+      } else if (!isLandscapeScreen && rawW > rawH) {
+        // 세로 모드인데 가로 프레임이 들어오면 세로로 맞춤
+        baseW = rawH;
+        baseH = rawW;
+        rotateDeg = 90;
+      }
 
       let scale = Math.min(1, maxDim / Math.max(baseW, baseH));
       let quality = isHigh ? 0.90 : 0.85;
@@ -938,13 +953,13 @@
       const ctx = canvas.getContext('2d');
 
       for (let i = 0; i < 16; i++) {
-        const outW = Math.max(320, Math.round(baseW * scale));
+        const outW = Math.max(180, Math.round(baseW * scale));
         const outH = Math.max(180, Math.round(baseH * scale));
         canvas.width = outW;
         canvas.height = outH;
 
         ctx.save();
-        if (needRotateLandscape) {
+        if (rotateDeg === 90) {
           ctx.translate(outW, 0);
           ctx.rotate(Math.PI / 2);
           ctx.drawImage(videoEl, 0, 0, outH, outW);
@@ -973,7 +988,7 @@
         }
       }
 
-      const outW = Math.max(320, Math.round(baseW * scale));
+      const outW = Math.max(180, Math.round(baseW * scale));
       const outH = Math.max(180, Math.round(baseH * scale));
       canvas.width = outW;
       canvas.height = outH;
@@ -1015,8 +1030,9 @@
       }
       if (placeholder) placeholder.style.display = 'none';
       const nowStr = new Date().toTimeString().slice(0, 8);
+      const orientText = shot.outH > shot.outW ? '세로 ' : '가로 ';
       if (titleEl) titleEl.innerText = '최근 촬영 · ' + shot.qualityLabel + ' (' + nowStr + ')';
-      if (subEl) subEl.innerText = '가로 ' + shot.outW + '×' + shot.outH + ' · 갤러리 미저장';
+      if (subEl) subEl.innerText = orientText + shot.outW + '×' + shot.outH + ' · 갤러리 미저장';
       if (badge) badge.innerText = shot.sizeKB + 'KB';
     }
 
