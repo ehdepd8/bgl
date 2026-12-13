@@ -307,9 +307,9 @@
       align-items: flex-start;
     }
 
-    /* 사진 위에 겹치지 않고 사진 아래에 정보를 분리 표시 */
+    /* 사진 선택 카드: 사진 위에는 우측 상단 대각선 양쪽끝 화살표(⤢) 버튼만 배치하고 정보는 아래 분리 */
     .thumb-card {
-      flex: 0 0 96px;
+      flex: 0 0 98px;
       border-radius: 8px;
       overflow: hidden;
       background: #0f172a;
@@ -320,13 +320,39 @@
     .thumb-card.selected {
       border: 2px solid #38bdf8;
     }
-    .thumb-card img {
+    .thumb-photo-wrap {
+      position: relative;
       width: 100%;
-      height: 54px;
-      object-fit: contain;
+      height: 56px;
       background: #090d16;
+    }
+    .thumb-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       display: block;
       cursor: pointer;
+    }
+    .thumb-expand-btn {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(2, 6, 23, 0.78);
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .thumb-expand-btn:active {
+      background: #2563eb;
     }
     .thumb-meta {
       display: flex;
@@ -593,12 +619,8 @@
         display: flex;
         flex-direction: column;
       }
-      .thumb-card img {
-        width: 100%;
+      .thumb-photo-wrap {
         height: 68px;
-        object-fit: contain;
-        background: #090d16;
-        display: block;
       }
       .thumb-meta {
         padding: 4px 7px;
@@ -1235,7 +1257,10 @@
         const qTag = it.qualityLabel === '고화질' ? '고·' : '저·';
         return (
           '<div class="thumb-card ' + (it.selected ? 'selected' : '') + '">' +
-            '<img src="' + it.dataUrl + '" title="눌러서 크게 보기" onclick="openLightboxById(\'' + it.id + '\')">' +
+            '<div class="thumb-photo-wrap">' +
+              '<img src="' + it.dataUrl + '" onclick="toggleSelect(\'' + it.id + '\')">' +
+              '<button type="button" class="thumb-expand-btn" title="크게 보기" aria-label="크게 보기" onclick="event.stopPropagation(); openLightboxById(\'' + it.id + '\')">⤢</button>' +
+            '</div>' +
             '<div class="thumb-meta">' +
               '<span onclick="toggleSelect(\'' + it.id + '\')" style="cursor:pointer;">' + (it.selected ? '☑ ' : '☐ ') + qTag + it.sizeKB + 'KB</span>' +
               '<button type="button" class="thumb-del" onclick="removeItem(\'' + it.id + '\')">✕</button>' +
