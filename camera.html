@@ -26,7 +26,7 @@
       gap: 7px;
     }
 
-    /* 인앱 브라우저 외부 열기 안내 바 */
+    /* 인앱 브라우저 외부 열기 안내 바 (자동 전환이 막혔을 때 수동 재시도용) */
     .ext-browser-bar {
       display: none;
       align-items: center;
@@ -732,6 +732,7 @@
   <script>
     const GAS_POST_URL = 'https://script.google.com/macros/s/AKfycbydZarnOPzsLfuX57Czuku9pmuJkrcpHT5Rt_m3-pp2IUkmv-KYLie_KYBo1H5lzWXu/exec';
     const EMAIL_KEY = 'bgl_field_photo_email';
+    const EXT_TRIED_KEY = 'bgl_ext_browser_tried';
     const TIMER_OPTIONS = [0, 3, 5];
 
     const SAMSUNG_BROWSER_PKG = 'com.sec.android.app.sbrowser';
@@ -782,14 +783,30 @@
       window.location.href = intentUrl;
     }
 
-    function syncInAppBrowserBar() {
+    function handleInAppBrowserEntry() {
       const bar = document.getElementById('extBrowserBar');
-      if (!bar) return;
-      if (isAndroidDevice() && isInAppBrowser()) {
-        bar.classList.add('show');
-      } else {
-        bar.classList.remove('show');
+      if (!isAndroidDevice() || !isInAppBrowser()) {
+        if (bar) bar.classList.remove('show');
+        return false;
       }
+
+      if (bar) bar.classList.add('show');
+
+      let alreadyTried = false;
+      try {
+        alreadyTried = sessionStorage.getItem(EXT_TRIED_KEY) === '1';
+      } catch (e) {}
+
+      if (!alreadyTried) {
+        try {
+          sessionStorage.setItem(EXT_TRIED_KEY, '1');
+        } catch (e) {}
+        setTimeout(function() {
+          openInPreferredBrowser();
+        }, 120);
+        return true;
+      }
+      return false;
     }
 
     function setStatus(msg) {
@@ -1444,7 +1461,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
-      syncInAppBrowserBar();
+      const redirected = handleInAppBrowserEntry();
       try {
         const saved = localStorage.getItem(EMAIL_KEY) || '';
         if (saved) document.getElementById('targetEmail').value = saved;
@@ -1452,7 +1469,13 @@
       refreshSavedEmailLabel();
       syncQualityUI();
       syncTimerButtons();
-      startCamera();
+      if (!redirected) {
+        startCamera();
+      } else {
+        setTimeout(function() {
+          if (!currentStream) startCamera();
+        }, 900);
+      }
     });
 
     window.addEventListener('orientationchange', function() {
