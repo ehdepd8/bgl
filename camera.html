@@ -2,154 +2,407 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>현장 카메라 (가로모드)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>현장 카메라</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #0f172a;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background: #050811;
       color: #f8fafc;
-      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
-    .wrap {
-      max-width: 820px;
+    .app {
+      max-width: 900px;
       margin: 0 auto;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      padding: 10px;
       gap: 10px;
     }
-    .row {
+
+    /* 상단 컨트롤 바 */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+    .badge-status {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 44%;
+    }
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .chip-btn {
+      background: #1e293b;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    /* 메일 설정 드로어 */
+    .mail-panel {
+      display: none;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      gap: 8px;
+      flex-direction: column;
+    }
+    .mail-panel.open {
+      display: flex;
+    }
+    .mail-row {
       display: flex;
       gap: 8px;
-      align-items: center;
     }
-    .row-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    input[type="email"] {
+    .mail-row input {
       flex: 1;
-      min-width: 180px;
-      padding: 9px 12px;
+      padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid #475569;
-      background: #1e293b;
+      background: #0f172a;
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12px;
     }
-    button {
-      padding: 10px 12px;
+    .btn-save {
+      background: #2563eb;
+      color: #ffffff;
       border: 0;
-      border-radius: 10px;
+      border-radius: 8px;
+      padding: 0 14px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
-      color: #ffffff;
     }
-    button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .btn-blue { background: #2563eb; flex: 1; }
-    .btn-green { background: #059669; flex: 1; }
-    .btn-gray { background: #334155; }
-    video {
+
+    /* 뷰파인더 영역 */
+    .viewfinder {
+      position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
-      max-height: 52vh;
+      max-height: 54vh;
       background: #000000;
-      border-radius: 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video#preview {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       display: block;
+      transition: transform 0.2s ease;
     }
-    #statusText {
-      font-size: 12px;
-      color: #cbd5e1;
-      line-height: 1.4;
-    }
-    #countText {
-      font-size: 12px;
-      font-weight: 700;
-      color: #e2e8f0;
-    }
-    .grid {
+    /* 3분할 그리드 */
+    .grid-overlay {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 8px;
-      max-height: 190px;
-      overflow-y: auto;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
     }
-    .thumb {
+    .grid-overlay.hidden {
+      display: none;
+    }
+    .grid-cell {
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .grid-cell:nth-child(3n) { border-right: 0; }
+    .grid-cell:nth-child(n+7) { border-bottom: 0; }
+
+    /* 셔터 플래시 효과 */
+    .shutter-flash {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      transition: opacity 0.14s ease-out;
+    }
+    .shutter-flash.on {
+      opacity: 0.75;
+    }
+
+    .vf-tag {
+      position: absolute;
+      left: 10px;
+      bottom: 10px;
+      background: rgba(2, 6, 23, 0.72);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+
+    /* 촬영 스트립 */
+    .strip-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+    .strip-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .strip-list {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      min-height: 68px;
+      align-items: center;
+    }
+    .thumb-card {
+      position: relative;
+      flex: 0 0 96px;
       border-radius: 8px;
       overflow: hidden;
       background: #1e293b;
       border: 1px solid #334155;
     }
-    .thumb.selected {
-      border: 2px solid #3b82f6;
+    .thumb-card.selected {
+      border: 2px solid #38bdf8;
     }
-    .thumb img {
+    .thumb-card img {
       width: 100%;
-      aspect-ratio: 16 / 9;
+      height: 54px;
       object-fit: cover;
       display: block;
       cursor: pointer;
     }
-    .thumb-bar {
+    .thumb-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 6px;
+      padding: 2px 5px;
+      font-size: 10px;
+      background: rgba(2, 6, 23, 0.85);
+    }
+    .thumb-del {
+      background: none;
+      border: 0;
+      color: #fda4af;
       font-size: 11px;
-      background: rgba(15, 23, 42, 0.9);
+      font-weight: 700;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    /* 하단 카메라 셔터 바 */
+    .bottom-deck {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 12px 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 18px;
+    }
+    .side-slot {
+      width: 92px;
+      display: flex;
+      justify-content: center;
+    }
+    .shutter-outer {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      background: transparent;
+      padding: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .shutter-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #ffffff;
+      display: block;
+    }
+    .shutter-outer:active .shutter-inner {
+      background: #cbd5e1;
+      transform: scale(0.94);
+    }
+    .send-pill {
+      width: 100%;
+      background: #059669;
+      color: #ffffff;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .send-pill:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .mini-link {
+      background: none;
+      border: 0;
+      color: #94a3b8;
+      font-size: 11px;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="row">
-      <input type="email" id="targetEmail" placeholder="받을 내 메일 주소">
-      <button type="button" class="btn-gray" onclick="saveEmail()">저장</button>
+  <div class="app">
+    <!-- 상단 바 -->
+    <div>
+      <div class="top-bar">
+        <div id="statusText" class="badge-status">카메라 준비 중...</div>
+        <div class="top-actions">
+          <button type="button" id="gridBtn" class="chip-btn active" onclick="toggleGrid()">격자</button>
+          <button type="button" id="facingBtn" class="chip-btn" onclick="toggleFacing()">후면</button>
+          <button type="button" id="rotateBtn" class="chip-btn" onclick="toggleLandscapeMode()">가로전환</button>
+          <button type="button" class="chip-btn" onclick="toggleMailPanel()">메일설정</button>
+        </div>
+      </div>
+
+      <!-- 메일 설정 패널 -->
+      <div id="mailPanel" class="mail-panel" style="margin-top: 8px;">
+        <div style="font-size: 11px; color: #cbd5e1;">받을 내 메일 주소 (기기별 1회 저장 · 갤러리 미저장)</div>
+        <div class="mail-row">
+          <input type="email" id="targetEmail" placeholder="예: myname@company.com">
+          <button type="button" class="btn-save" onclick="saveEmail()">저장</button>
+        </div>
+        <div id="savedEmailText" style="font-size: 11px; color: #94a3b8;">저장된 메일: 없음</div>
+      </div>
     </div>
 
-    <div id="statusText">카메라 준비 중... (갤러리 미저장)</div>
-    <video id="preview" autoplay playsinline muted></video>
-
-    <div class="row-wrap">
-      <button type="button" id="facingBtn" class="btn-gray" onclick="toggleFacing()">🔄 후면</button>
-      <button type="button" class="btn-blue" onclick="captureFrame()">📸 가로 촬영 (500KB 이하)</button>
-      <button type="button" id="sendBtn" class="btn-green" onclick="sendPhotos()">✉️ 선택 사진 전송</button>
+    <!-- 메인 뷰파인더 -->
+    <div class="viewfinder">
+      <video id="preview" autoplay playsinline muted></video>
+      <div id="gridOverlay" class="grid-overlay">
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+      </div>
+      <div id="shutterFlash" class="shutter-flash"></div>
+      <div id="resTag" class="vf-tag">가로모드 · 장당 500KB 이하</div>
     </div>
 
-    <div id="countText">촬영 목록: 0장 (선택 0장)</div>
-    <div id="photoGrid" class="grid"></div>
+    <!-- 하단 썸네일 스트립 + 셔터 컨트롤 -->
+    <div style="display: flex; flex-direction: column; gap: 8px;">
+      <div class="strip-box">
+        <div class="strip-header">
+          <span id="countText">촬영 0장 · 선택 0장</span>
+          <button type="button" class="mini-link" onclick="clearAllPhotos()">전체 삭제</button>
+        </div>
+        <div id="photoGrid" class="strip-list">
+          <span style="font-size: 11px; color: #64748b;">가운데 흰색 셔터 버튼을 눌러 촬영하세요.</span>
+        </div>
+      </div>
+
+      <div class="bottom-deck">
+        <div class="side-slot">
+          <span id="lastSizeBadge" style="font-size: 11px; color: #94a3b8;">대기 중</span>
+        </div>
+
+        <button type="button" class="shutter-outer" aria-label="촬영" onclick="captureFrame()">
+          <span class="shutter-inner"></span>
+        </button>
+
+        <div class="side-slot">
+          <button type="button" id="sendBtn" class="send-pill" onclick="sendPhotos()">전송</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     const GAS_POST_URL = '여기에_메일발송_GAS_웹앱_URL_입력';
     const EMAIL_KEY = 'bgl_field_photo_email';
+
     let facingMode = 'environment';
     let currentStream = null;
     let items = [];
+    let isManualRotated = false;
+    let forceLandscapeOutput = true;
 
     function setStatus(msg) {
-      document.getElementById('statusText').innerText = msg;
+      const el = document.getElementById('statusText');
+      if (el) el.innerText = msg;
+    }
+
+    function toggleMailPanel() {
+      const panel = document.getElementById('mailPanel');
+      if (panel) panel.classList.toggle('open');
+    }
+
+    function refreshSavedEmailLabel() {
+      let saved = '';
+      try { saved = (localStorage.getItem(EMAIL_KEY) || '').trim(); } catch (e) {}
+      const label = document.getElementById('savedEmailText');
+      if (label) {
+        label.innerText = saved ? ('저장된 메일: ' + saved) : '저장된 메일: 없음 (메일설정에서 입력하세요)';
+      }
     }
 
     function saveEmail() {
-      const val = document.getElementById('targetEmail').value.trim();
+      const input = document.getElementById('targetEmail');
+      const val = input ? input.value.trim() : '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
         setStatus('올바른 메일 주소를 입력하세요.');
         return;
       }
-      try {
-        localStorage.setItem(EMAIL_KEY, val);
-      } catch (e) {}
+      try { localStorage.setItem(EMAIL_KEY, val); } catch (e) {}
+      refreshSavedEmailLabel();
       setStatus('메일 주소가 저장되었습니다.');
+    }
+
+    function toggleGrid() {
+      const grid = document.getElementById('gridOverlay');
+      const btn = document.getElementById('gridBtn');
+      if (!grid) return;
+      grid.classList.toggle('hidden');
+      if (btn) btn.classList.toggle('active', !grid.classList.contains('hidden'));
     }
 
     async function startCamera() {
@@ -160,7 +413,7 @@
       const video = document.getElementById('preview');
       const facingBtn = document.getElementById('facingBtn');
       if (facingBtn) {
-        facingBtn.innerText = (facingMode === 'environment') ? '🔄 후면' : '🔄 전면';
+        facingBtn.innerText = (facingMode === 'environment') ? '후면' : '전면';
       }
 
       const candidates = [
@@ -173,9 +426,7 @@
           audio: false
         },
         {
-          video: {
-            facingMode: { ideal: facingMode }
-          },
+          video: { facingMode: { ideal: facingMode } },
           audio: false
         },
         {
@@ -195,14 +446,14 @@
       }
 
       if (!currentStream) {
-        const name = (lastErr && lastErr.name) ? lastErr.name : 'UnknownError';
+        const name = (lastErr && lastErr.name) ? lastErr.name : 'Error';
         const msg = (lastErr && lastErr.message) ? lastErr.message : '';
         setStatus('카메라 오류 (' + name + '): ' + msg);
         return;
       }
 
       video.srcObject = currentStream;
-      setStatus('가로모드 카메라 연결됨 (갤러리 미저장)');
+      setStatus('카메라 연결됨 (갤러리 미저장)');
     }
 
     function toggleFacing() {
@@ -210,29 +461,102 @@
       startCamera();
     }
 
+    async function toggleLandscapeMode() {
+      const btn = document.getElementById('rotateBtn');
+      const video = document.getElementById('preview');
+
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock('landscape');
+            if (btn) {
+              btn.innerText = '세로복귀';
+              btn.classList.add('active');
+            }
+            setStatus('가로 전체화면 모드');
+            return;
+          }
+        } else if (document.fullscreenElement) {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+          await document.exitFullscreen();
+          if (btn) {
+            btn.innerText = '가로전환';
+            btn.classList.remove('active');
+          }
+          setStatus('기본 화면 복귀');
+          return;
+        }
+      } catch (e) {
+        // iOS 또는 미지원 브라우저에서는 뷰 회전 폴백으로 진행
+      }
+
+      isManualRotated = !isManualRotated;
+      if (video) {
+        video.style.transform = isManualRotated ? 'rotate(90deg) scale(1.32)' : 'none';
+      }
+      if (btn) {
+        btn.innerText = isManualRotated ? '세로복귀' : '가로전환';
+        btn.classList.toggle('active', isManualRotated);
+      }
+      setStatus(isManualRotated ? '가로 구도 뷰 적용됨' : '기본 구도 뷰 적용됨');
+    }
+
+    function playShutterFlash() {
+      const flash = document.getElementById('shutterFlash');
+      if (!flash) return;
+      flash.classList.add('on');
+      setTimeout(function() { flash.classList.remove('on'); }, 140);
+    }
+
     function estimateBytes(b64) {
       const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
       return Math.floor((b64.length * 3) / 4) - pad;
     }
 
-    function compressUnder500KB(videoEl) {
+    function compressFrameUnder500KB(videoEl) {
       const MAX = 500 * 1024;
-      const vw = videoEl.videoWidth || 1280;
-      const vh = videoEl.videoHeight || 720;
-      let scale = Math.min(1, 1600 / Math.max(vw, vh));
+      const rawW = videoEl.videoWidth || 1280;
+      const rawH = videoEl.videoHeight || 720;
+
+      const needRotateLandscape = forceLandscapeOutput && (rawH > rawW);
+      const baseW = needRotateLandscape ? rawH : rawW;
+      const baseH = needRotateLandscape ? rawW : rawH;
+
+      let scale = Math.min(1, 1600 / Math.max(baseW, baseH));
       let quality = 0.85;
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
 
       for (let i = 0; i < 14; i++) {
-        canvas.width = Math.max(320, Math.round(vw * scale));
-        canvas.height = Math.max(180, Math.round(vh * scale));
-        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        const outW = Math.max(320, Math.round(baseW * scale));
+        const outH = Math.max(180, Math.round(baseH * scale));
+        canvas.width = outW;
+        canvas.height = outH;
+
+        ctx.save();
+        if (needRotateLandscape) {
+          ctx.translate(outW, 0);
+          ctx.rotate(Math.PI / 2);
+          ctx.drawImage(videoEl, 0, 0, outH, outW);
+        } else {
+          ctx.drawImage(videoEl, 0, 0, outW, outH);
+        }
+        ctx.restore();
+
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         const base64 = dataUrl.split(',')[1] || '';
         const bytes = estimateBytes(base64);
         if (bytes <= MAX) {
-          return { dataUrl: dataUrl, base64: base64, sizeKB: Math.max(1, Math.round(bytes / 1024)) };
+          return {
+            dataUrl: dataUrl,
+            base64: base64,
+            sizeKB: Math.max(1, Math.round(bytes / 1024)),
+            outW: outW,
+            outH: outH
+          };
         }
         if (quality > 0.45) {
           quality = Math.max(0.45, Number((quality - 0.12).toFixed(2)));
@@ -241,18 +565,31 @@
         }
       }
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.45);
-      const base64 = dataUrl.split(',')[1] || '';
-      return { dataUrl: dataUrl, base64: base64, sizeKB: Math.max(1, Math.round(estimateBytes(base64) / 1024)) };
+      const outW = Math.max(320, Math.round(baseW * scale));
+      const outH = Math.max(180, Math.round(baseH * scale));
+      canvas.width = outW;
+      canvas.height = outH;
+      ctx.drawImage(videoEl, 0, 0, outW, outH);
+      const fallbackUrl = canvas.toDataURL('image/jpeg', 0.45);
+      const fallbackB64 = fallbackUrl.split(',')[1] || '';
+      return {
+        dataUrl: fallbackUrl,
+        base64: fallbackB64,
+        sizeKB: Math.max(1, Math.round(estimateBytes(fallbackB64) / 1024)),
+        outW: outW,
+        outH: outH
+      };
     }
 
     function captureFrame() {
       const video = document.getElementById('preview');
-      if (!video.videoWidth) {
-        setStatus('아직 카메라 영상이 준비되지 않았습니다.');
+      if (!video || !video.videoWidth) {
+        setStatus('카메라 영상 준비 중입니다.');
         return;
       }
-      const shot = compressUnder500KB(video);
+
+      playShutterFlash();
+      const shot = compressFrameUnder500KB(video);
       items.push({
         id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
         dataUrl: shot.dataUrl,
@@ -260,8 +597,14 @@
         sizeKB: shot.sizeKB,
         selected: true
       });
+
+      const badge = document.getElementById('lastSizeBadge');
+      if (badge) badge.innerText = shot.sizeKB + 'KB';
+      const resTag = document.getElementById('resTag');
+      if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + shot.sizeKB + 'KB';
+
       renderList();
-      setStatus('촬영 완료 (' + shot.sizeKB + 'KB, ' + video.videoWidth + 'x' + video.videoHeight + ')');
+      setStatus('촬영됨 (' + shot.sizeKB + 'KB)');
     }
 
     function toggleSelect(id) {
@@ -277,17 +620,33 @@
       renderList();
     }
 
+    function clearAllPhotos() {
+      items = [];
+      renderList();
+      setStatus('촬영 목록을 비웠습니다.');
+    }
+
     function renderList() {
       const grid = document.getElementById('photoGrid');
+      const countEl = document.getElementById('countText');
       const selectedCnt = items.filter(function(x) { return x.selected; }).length;
-      document.getElementById('countText').innerText = '촬영 목록: ' + items.length + '장 (선택 ' + selectedCnt + '장)';
+      if (countEl) {
+        countEl.innerText = '촬영 ' + items.length + '장 · 선택 ' + selectedCnt + '장';
+      }
+      if (!grid) return;
+
+      if (items.length === 0) {
+        grid.innerHTML = '<span style="font-size: 11px; color: #64748b;">가운데 흰색 셔터 버튼을 눌러 촬영하세요.</span>';
+        return;
+      }
+
       grid.innerHTML = items.map(function(it) {
         return (
-          '<div class="thumb ' + (it.selected ? 'selected' : '') + '">' +
+          '<div class="thumb-card ' + (it.selected ? 'selected' : '') + '">' +
             '<img src="' + it.dataUrl + '" onclick="toggleSelect(\'' + it.id + '\')">' +
-            '<div class="thumb-bar">' +
+            '<div class="thumb-meta">' +
               '<span onclick="toggleSelect(\'' + it.id + '\')" style="cursor:pointer;">' + (it.selected ? '☑ ' : '☐ ') + it.sizeKB + 'KB</span>' +
-              '<button type="button" onclick="removeItem(\'' + it.id + '\')" style="background:none;padding:0;color:#fda4af;font-size:12px;">✕</button>' +
+              '<button type="button" class="thumb-del" onclick="removeItem(\'' + it.id + '\')">✕</button>' +
             '</div>' +
           '</div>'
         );
@@ -301,14 +660,17 @@
       const toEmail = inputEmail || savedEmail;
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
+        document.getElementById('mailPanel').classList.add('open');
         setStatus('먼저 받을 내 메일 주소를 입력하고 저장하세요.');
         return;
       }
+
       const chosen = items.filter(function(x) { return x.selected; });
       if (chosen.length === 0) {
         setStatus('전송할 사진을 선택하세요.');
         return;
       }
+
       if (!GAS_POST_URL || GAS_POST_URL.indexOf('http') !== 0) {
         setStatus('GAS 전송 URL이 설정되지 않았습니다.');
         return;
@@ -316,7 +678,7 @@
 
       const btn = document.getElementById('sendBtn');
       btn.disabled = true;
-      btn.innerText = '전송 중...';
+      btn.innerText = '전송중';
       try {
         const res = await fetch(GAS_POST_URL, {
           method: 'POST',
@@ -346,7 +708,7 @@
         setStatus('전송 오류: ' + e.message);
       } finally {
         btn.disabled = false;
-        btn.innerText = '✉️ 선택 사진 전송';
+        btn.innerText = '전송';
       }
     }
 
@@ -355,6 +717,7 @@
         const saved = localStorage.getItem(EMAIL_KEY) || '';
         if (saved) document.getElementById('targetEmail').value = saved;
       } catch (e) {}
+      refreshSavedEmailLabel();
       startCamera();
     });
 
