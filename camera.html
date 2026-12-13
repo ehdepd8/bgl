@@ -43,7 +43,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 40%;
+      max-width: 42%;
     }
     .top-actions {
       display: flex;
@@ -154,33 +154,6 @@
     }
     .shutter-flash.on {
       opacity: 0.78;
-    }
-
-    /* 배율 선택 칩 */
-    .zoom-bar {
-      position: absolute;
-      right: 10px;
-      top: 10px;
-      display: flex;
-      gap: 4px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      padding: 3px;
-    }
-    .zoom-chip {
-      border: 0;
-      background: transparent;
-      color: #e2e8f0;
-      font-size: 10px;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .zoom-chip.active {
-      background: #ffffff;
-      color: #090d16;
     }
 
     .vf-tag {
@@ -463,14 +436,6 @@
         <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
       </div>
       <div id="shutterFlash" class="shutter-flash"></div>
-
-      <!-- 1x 기본 및 지원 기기 줌 조절 -->
-      <div class="zoom-bar" aria-label="카메라 배율">
-        <button type="button" class="zoom-chip active" data-zoom="1.0" onclick="setZoomLevel(1.0)">1x</button>
-        <button type="button" class="zoom-chip" data-zoom="1.5" onclick="setZoomLevel(1.5)">1.5x</button>
-        <button type="button" class="zoom-chip" data-zoom="2.0" onclick="setZoomLevel(2.0)">2x</button>
-      </div>
-
       <div id="resTag" class="vf-tag">가로모드 · 장당 500KB 이하</div>
       <div class="vf-mode-pill">갤러리 미저장</div>
     </div>
@@ -510,11 +475,9 @@
 
     let facingMode = 'environment';
     let currentStream = null;
-    let currentTrack = null;
     let items = [];
     let isManualRotated = false;
     let forceLandscapeOutput = true;
-    let zoomLevel = 1.0;
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
@@ -558,43 +521,13 @@
     function applyVideoTransform() {
       const video = document.getElementById('preview');
       if (!video) return;
-      const parts = [];
-      if (isManualRotated) {
-        parts.push('rotate(90deg)');
-        parts.push('scale(1.32)');
-      }
-      video.style.transform = parts.length ? parts.join(' ') : 'none';
-    }
-
-    async function setZoomLevel(targetZoom) {
-      zoomLevel = Number(targetZoom) || 1.0;
-      document.querySelectorAll('.zoom-chip').forEach(function(chip) {
-        const val = Number(chip.getAttribute('data-zoom'));
-        chip.classList.toggle('active', Math.abs(val - zoomLevel) < 0.01);
-      });
-
-      let applied = false;
-      if (currentTrack && typeof currentTrack.getCapabilities === 'function' && typeof currentTrack.applyConstraints === 'function') {
-        try {
-          const caps = currentTrack.getCapabilities();
-          if (caps && caps.zoom) {
-            const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, zoomLevel));
-            await currentTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
-            applied = true;
-          }
-        } catch (e) {}
-      }
-
-      applyVideoTransform();
-      const camLabel = (facingMode === 'environment') ? '후면' : '전면';
-      setStatus(applied ? (camLabel + ' · ' + zoomLevel + 'x 배율') : (camLabel + ' · 현재 렌즈 기본 배율'));
+      video.style.transform = isManualRotated ? 'rotate(90deg) scale(1.32)' : 'none';
     }
 
     async function startCamera() {
       if (currentStream) {
         currentStream.getTracks().forEach(function(t) { t.stop(); });
         currentStream = null;
-        currentTrack = null;
       }
       const video = document.getElementById('preview');
       const facingBtn = document.getElementById('facingBtn');
@@ -639,9 +572,7 @@
         return;
       }
 
-      currentTrack = currentStream.getVideoTracks()[0] || null;
       video.srcObject = currentStream;
-      await setZoomLevel(zoomLevel);
       setStatus(label + ' 카메라 연결됨 (갤러리 미저장)');
     }
 
@@ -790,10 +721,10 @@
       const badge = document.getElementById('lastSizeBadge');
       if (badge) badge.innerText = shot.sizeKB + 'KB';
       const resTag = document.getElementById('resTag');
-      if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + zoomLevel + 'x · ' + shot.sizeKB + 'KB';
+      if (resTag) resTag.innerText = shot.outW + '×' + shot.outH + ' · ' + shot.sizeKB + 'KB';
 
       renderList();
-      setStatus('촬영됨 (' + shot.sizeKB + 'KB, ' + zoomLevel + 'x)');
+      setStatus('촬영됨 (' + shot.sizeKB + 'KB)');
     }
 
     function toggleSelect(id) {
