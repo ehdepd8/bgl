@@ -26,35 +26,6 @@
       gap: 7px;
     }
 
-    /* 인앱 브라우저 외부 열기 안내 바 (자동 전환이 막혔을 때 수동 재시도용) */
-    .ext-browser-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: rgba(30, 58, 138, 0.45);
-      border: 1px solid rgba(96, 165, 250, 0.45);
-      border-radius: 12px;
-      padding: 7px 10px;
-      font-size: 11px;
-      color: #e2e8f0;
-    }
-    .ext-browser-bar.show {
-      display: flex;
-    }
-    .ext-browser-btn {
-      background: #2563eb;
-      color: #ffffff;
-      border: 0;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
     /* 상단 컨트롤 바 */
     .top-bar {
       display: flex;
@@ -627,11 +598,6 @@
 <body>
   <div class="app">
     <div class="header-group">
-      <div id="extBrowserBar" class="ext-browser-bar">
-        <span>권한 유지가 편한 외부 브라우저로 열기</span>
-        <button type="button" class="ext-browser-btn" onclick="openInPreferredBrowser()">삼성인터넷 · 크롬</button>
-      </div>
-
       <div class="top-bar">
         <div id="statusText" class="badge-status">카메라 준비 중...</div>
         <div class="top-actions">
@@ -732,11 +698,7 @@
   <script>
     const GAS_POST_URL = 'https://script.google.com/macros/s/AKfycbydZarnOPzsLfuX57Czuku9pmuJkrcpHT5Rt_m3-pp2IUkmv-KYLie_KYBo1H5lzWXu/exec';
     const EMAIL_KEY = 'bgl_field_photo_email';
-    const EXT_TRIED_KEY = 'bgl_ext_browser_tried';
     const TIMER_OPTIONS = [0, 3, 5];
-
-    const SAMSUNG_BROWSER_PKG = 'com.sec.android.app.sbrowser';
-    const CHROME_BROWSER_PKG = 'com.android.chrome';
 
     let qualityMode = 'low';
     let facingMode = 'environment';
@@ -748,66 +710,6 @@
     let remainingSec = 0;
     let activeLightboxId = null;
     let pushedLightboxState = false;
-
-    function isAndroidDevice() {
-      return /Android/i.test(navigator.userAgent || '');
-    }
-
-    function isInAppBrowser() {
-      const ua = navigator.userAgent || '';
-      return /NAVER|KAKAOTALK|FBAN|FBAV|Instagram|Line|DaumApps|BAND/i.test(ua);
-    }
-
-    // 1순위 삼성인터넷 -> 2순위 크롬 -> 기본 HTTPS URL 순서로 열기 시도
-    function buildBrowserPriorityIntentUrl(targetUrl, firstPkg, secondPkg) {
-      const cleanUrl = String(targetUrl || window.location.href).replace(/^https?:\/\//i, '');
-      const chromeFallbackIntent = encodeURIComponent(
-        'intent://' + cleanUrl + '#Intent;scheme=https;package=' + secondPkg + ';S.browser_fallback_url=' + encodeURIComponent(targetUrl) + ';end'
-      );
-      return 'intent://' + cleanUrl +
-        '#Intent;scheme=https;package=' + firstPkg +
-        ';S.browser_fallback_url=' + chromeFallbackIntent + ';end';
-    }
-
-    function openInPreferredBrowser() {
-      const targetUrl = window.location.href;
-      if (!isAndroidDevice()) {
-        window.open(targetUrl, '_blank', 'noopener,noreferrer');
-        return;
-      }
-      const intentUrl = buildBrowserPriorityIntentUrl(
-        targetUrl,
-        SAMSUNG_BROWSER_PKG,
-        CHROME_BROWSER_PKG
-      );
-      window.location.href = intentUrl;
-    }
-
-    function handleInAppBrowserEntry() {
-      const bar = document.getElementById('extBrowserBar');
-      if (!isAndroidDevice() || !isInAppBrowser()) {
-        if (bar) bar.classList.remove('show');
-        return false;
-      }
-
-      if (bar) bar.classList.add('show');
-
-      let alreadyTried = false;
-      try {
-        alreadyTried = sessionStorage.getItem(EXT_TRIED_KEY) === '1';
-      } catch (e) {}
-
-      if (!alreadyTried) {
-        try {
-          sessionStorage.setItem(EXT_TRIED_KEY, '1');
-        } catch (e) {}
-        setTimeout(function() {
-          openInPreferredBrowser();
-        }, 120);
-        return true;
-      }
-      return false;
-    }
 
     function setStatus(msg) {
       const el = document.getElementById('statusText');
@@ -1461,7 +1363,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', function() {
-      const redirected = handleInAppBrowserEntry();
       try {
         const saved = localStorage.getItem(EMAIL_KEY) || '';
         if (saved) document.getElementById('targetEmail').value = saved;
@@ -1469,13 +1370,7 @@
       refreshSavedEmailLabel();
       syncQualityUI();
       syncTimerButtons();
-      if (!redirected) {
-        startCamera();
-      } else {
-        setTimeout(function() {
-          if (!currentStream) startCamera();
-        }, 900);
-      }
+      startCamera();
     });
 
     window.addEventListener('orientationchange', function() {
