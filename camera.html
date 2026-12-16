@@ -185,14 +185,6 @@
 
     .vf-right-controls {
       display: none;
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-      z-index: 4;
     }
 
     .vf-tag {
@@ -241,6 +233,15 @@
       align-items: center;
       font-size: 11px;
       color: #cbd5e1;
+      flex-shrink: 0;
+    }
+    .strip-main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .land-left-controls {
+      display: none;
     }
     .strip-list {
       display: flex;
@@ -269,14 +270,11 @@
       width: 100%;
       height: 54px;
       background: #090d16;
-      display: flex;
-      justify-content: flex-end;
     }
     .thumb-photo-wrap img {
       width: 100%;
       height: 100%;
       object-fit: contain;
-      object-position: right center;
       display: block;
       cursor: pointer;
     }
@@ -497,7 +495,8 @@
       }
       .header-group,
       .bottom-deck,
-      .vf-mode-pill {
+      .vf-mode-pill,
+      .vf-right-controls {
         display: none;
       }
       .viewfinder {
@@ -510,14 +509,6 @@
         margin: 0;
         aspect-ratio: auto;
         border-radius: 14px;
-      }
-      .vf-right-controls {
-        display: flex;
-      }
-      .shutter-outer {
-        width: 62px;
-        height: 62px;
-        border-width: 3px;
       }
       .side-panel {
         grid-column: 2 / 3;
@@ -558,21 +549,50 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-        padding: 6px 8px;
+        padding: 6px 7px;
         border-radius: 12px;
         overflow: hidden;
       }
-      .strip-list {
+      .strip-main {
         flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .land-left-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 72px;
+        padding: 4px 0;
+      }
+      .land-left-controls .shutter-outer {
+        width: 64px;
+        height: 64px;
+        border-width: 3.5px;
+      }
+      .land-left-controls .cam-switch-circle {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
+      .strip-list {
+        flex: 0 0 110px;
+        width: 110px;
         min-height: 0;
         flex-direction: column;
         justify-content: flex-start;
         overflow-x: hidden;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        align-items: flex-end;
+        align-items: stretch;
         gap: 7px;
-        padding-right: 2px;
+        padding-right: 0;
       }
       .thumb-card {
         flex: 0 0 auto;
@@ -584,14 +604,23 @@
         height: 68px;
       }
       .thumb-photo-wrap img {
+        width: 100%;
+        height: 100%;
         object-fit: contain;
-        object-position: right center;
+        object-position: center center;
       }
       .thumb-meta {
-        padding: 4px 7px;
-        font-size: 11px;
+        padding: 4px 5px;
+        font-size: 10px;
         background: #1e293b;
         border-top: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .strip-empty-msg {
+        font-size: 10px;
+        color: #64748b;
+        line-height: 1.4;
+        text-align: center;
+        padding-top: 12px;
       }
     }
 
@@ -665,8 +694,16 @@
           <span id="countText">촬영 0장 · 선택 0장</span>
           <button type="button" class="mini-link" onclick="clearAllPhotos()">전체 삭제</button>
         </div>
-        <div id="photoGrid" class="strip-list">
-          <span style="font-size: 11px; color: #64748b;">셔터 버튼을 눌러 촬영하세요.</span>
+        <div class="strip-main">
+          <div class="land-left-controls">
+            <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
+              <span class="shutter-inner"></span>
+            </button>
+            <button type="button" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
+          </div>
+          <div id="photoGrid" class="strip-list">
+            <span class="strip-empty-msg" style="font-size: 11px; color: #64748b;">셔터 버튼을 눌러 촬영하세요.</span>
+          </div>
         </div>
       </div>
 
@@ -1264,7 +1301,7 @@
       if (!grid) return;
 
       if (items.length === 0) {
-        grid.innerHTML = '<span style="font-size: 11px; color: #64748b;">셔터 버튼을 눌러 촬영하세요.</span>';
+        grid.innerHTML = '<span class="strip-empty-msg" style="font-size: 11px; color: #64748b;">셔터 버튼을 눌러 촬영하세요.</span>';
         return;
       }
 
