@@ -106,7 +106,7 @@
       cursor: pointer;
     }
 
-    /* 뷰파인더 영역: 기존 비율·크기 유지 */
+    /* 뷰파인더 영역: 가로를 꽉 채우고 세로 길이를 넉넉하게 확보 */
     .viewfinder {
       position: relative;
       width: 100%;
@@ -183,23 +183,16 @@
       opacity: 0.78;
     }
 
-    /* 가로모드 전용 뷰파인더 우측 하단 전환 버튼 & 패널 하단 셔터 영역 */
     .vf-right-controls {
       display: none;
       position: absolute;
       right: 14px;
-      bottom: 16px;
+      top: 50%;
+      transform: translateY(-50%);
       flex-direction: column;
       align-items: center;
+      gap: 14px;
       z-index: 4;
-    }
-    .land-shutter-dock {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 0 2px;
-      background: #04070d;
-      flex-shrink: 0;
     }
 
     .vf-tag {
@@ -211,7 +204,6 @@
       font-size: 11px;
       padding: 4px 8px;
       border-radius: 8px;
-      z-index: 3;
     }
     .vf-mode-pill {
       position: absolute;
@@ -223,7 +215,6 @@
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 999px;
-      z-index: 3;
     }
 
     .side-panel {
@@ -276,14 +267,16 @@
     .thumb-photo-wrap {
       position: relative;
       width: 100%;
-      height: 56px;
+      height: 54px;
       background: #090d16;
-      overflow: hidden;
+      display: flex;
+      justify-content: flex-end;
     }
     .thumb-photo-wrap img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
+      object-position: right center;
       display: block;
       cursor: pointer;
     }
@@ -295,7 +288,7 @@
       height: 22px;
       border-radius: 6px;
       border: 0;
-      background: rgba(2, 6, 23, 0.5);
+      background: rgba(2, 6, 23, 0.45);
       color: #ffffff;
       display: flex;
       align-items: center;
@@ -337,13 +330,13 @@
     }
 
     .cam-switch-circle {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.25);
       background: rgba(30, 41, 59, 0.92);
       color: #ffffff;
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 700;
       display: flex;
       align-items: center;
@@ -374,8 +367,8 @@
       justify-content: center;
     }
     .shutter-outer {
-      width: 66px;
-      height: 66px;
+      width: 64px;
+      height: 64px;
       border-radius: 50%;
       border: 4px solid #ffffff;
       background: rgba(0, 0, 0, 0.25);
@@ -496,7 +489,7 @@
         height: 100dvh;
         min-height: 100dvh;
         display: grid;
-        grid-template-columns: 1fr 220px;
+        grid-template-columns: 1fr 216px;
         grid-template-rows: 1fr;
         gap: 8px;
         padding: 6px 8px;
@@ -518,23 +511,14 @@
         aspect-ratio: auto;
         border-radius: 14px;
       }
-      /* 전·후면 전환 버튼: 뷰파인더 우측 하단 */
       .vf-right-controls {
         display: flex;
-        right: 14px;
-        bottom: 16px;
-        top: auto;
-        transform: none;
       }
-      .vf-right-controls .cam-switch-circle {
-        width: 50px;
-        height: 50px;
-        font-size: 21px;
-        background: rgba(15, 23, 42, 0.85);
-        border: 2px solid rgba(255, 255, 255, 0.35);
+      .shutter-outer {
+        width: 62px;
+        height: 62px;
+        border-width: 3px;
       }
-
-      /* 우측 패널: 썸네일 우측 붙임 + 하단 검정 영역에 셔터 버튼 */
       .side-panel {
         grid-column: 2 / 3;
         grid-row: 1 / 2;
@@ -574,7 +558,7 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-        padding: 6px;
+        padding: 6px 8px;
         border-radius: 12px;
         overflow: hidden;
       }
@@ -588,7 +572,7 @@
         -webkit-overflow-scrolling: touch;
         align-items: flex-end;
         gap: 7px;
-        padding-right: 0;
+        padding-right: 2px;
       }
       .thumb-card {
         flex: 0 0 auto;
@@ -597,13 +581,10 @@
         flex-direction: column;
       }
       .thumb-photo-wrap {
-        width: 100%;
-        height: 76px;
+        height: 68px;
       }
       .thumb-photo-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+        object-fit: contain;
         object-position: right center;
       }
       .thumb-meta {
@@ -612,24 +593,10 @@
         background: #1e293b;
         border-top: 1px solid rgba(148, 163, 184, 0.16);
       }
-
-      /* 우측 패널 하단 검정 영역에 셔터 버튼 배치 */
-      .land-shutter-dock {
-        display: flex;
-        justify-content: flex-end;
-        padding: 4px 10px 2px 0;
-      }
-      .land-shutter-dock .shutter-outer {
-        width: 74px;
-        height: 74px;
-        border-width: 4px;
-        background: rgba(15, 23, 42, 0.9);
-      }
     }
 
     @media (orientation: portrait) {
-      .landscape-tools,
-      .land-shutter-dock {
+      .landscape-tools {
         display: none;
       }
     }
@@ -674,6 +641,9 @@
 
       <div class="vf-right-controls">
         <button type="button" class="cam-switch-circle" title="전·후면 전환" aria-label="전·후면 전환" onclick="toggleFacing()">↻</button>
+        <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
+          <span class="shutter-inner"></span>
+        </button>
       </div>
 
       <div id="resTag" class="vf-tag">저화질 · 장당 500KB 이하</div>
@@ -698,12 +668,6 @@
         <div id="photoGrid" class="strip-list">
           <span style="font-size: 11px; color: #64748b;">셔터 버튼을 눌러 촬영하세요.</span>
         </div>
-      </div>
-
-      <div class="land-shutter-dock">
-        <button type="button" class="shutter-outer" aria-label="촬영" onclick="handleShutterClick()">
-          <span class="shutter-inner"></span>
-        </button>
       </div>
 
       <div class="bottom-deck">
@@ -962,7 +926,7 @@
           panel.style.position = 'fixed';
           panel.style.left = '16px';
           panel.style.top = '16px';
-          panel.style.right = '236px';
+          panel.style.right = '232px';
           panel.style.zIndex = '20';
           panel.style.marginTop = '0';
         } else if (panel) {
