@@ -1142,47 +1142,46 @@
       setTimeout(function() { flash.classList.remove('on'); }, 140);
     }
 
-    function playShutterSound() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
+    async function playShutterSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
 
-        if (!window.__camAudioCtx) {
-          window.__camAudioCtx = new AudioCtx();
-        }
-        const ctx = window.__camAudioCtx;
-        if (ctx.state === 'suspended') {
-          ctx.resume();
-        }
-
-        const now = ctx.currentTime;
-        const bufferSize = Math.floor(ctx.sampleRate * 0.035);
-        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
-        }
-
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1800, now);
-        filter.Q.setValueAtTime(1.4, now);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.35, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-
-        noise.start(now);
-        noise.stop(now + 0.04);
-      } catch (e) {}
+    if (!window.__camAudioCtx) {
+      window.__camAudioCtx = new AudioCtx();
     }
+    const ctx = window.__camAudioCtx;
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+
+    const now = ctx.currentTime;
+
+    function triggerClick(offsetSec, freq, gainPeak, durationSec) {
+      const start = now + offsetSec;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.45, start + durationSec);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(gainPeak, start + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(start);
+      osc.stop(start + durationSec + 0.01);
+    }
+
+    // 셔터 열림/닫힘 느낌의 이중 클릭음
+    triggerClick(0, 1500, 0.85, 0.045);
+    triggerClick(0.055, 1150, 0.75, 0.055);
+  } catch (e) {}
+}
 
     function estimateBytes(b64) {
       const pad = b64.endsWith('==') ? 2 : (b64.endsWith('=') ? 1 : 0);
